@@ -13,6 +13,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { canSave, generation, onAccountSwitch } from '@/state/account-vault';
+import { loadPersisted, replayEdits } from '@/state/persisted';
 
 const KEY = 'investapp/brain/v1';
 
@@ -37,24 +38,57 @@ export const EMPTY_BRAIN: Brain = { tickers: {}, topics: {}, prefer: {}, web: {}
 let brain: Brain = EMPTY_BRAIN;
 let loaded = false;
 let loadedAt = -1;
+/** Changes made before a good load, replayed on the loaded brain (state/persisted.ts). */
+let pending: ((b: Brain) => Brain)[] = [];
+/** One load at a time; a new one after an account switch. */
+let loading: Promise<Brain> | null = null;
+let loadSeq = 0;
+/** After a failed load, later tries read once without waiting (each question calls loadBrain). */
+let failedOnce = false;
 
 // Another account signed in: forget the cached brain and read that account's copy next time.
 onAccountSwitch(() => {
   brain = EMPTY_BRAIN;
   loaded = false;
+  pending = [];
+  loading = null;
+  loadSeq += 1;
+  failedOnce = false;
 });
 
-export async function loadBrain(): Promise<Brain> {
-  if (loaded) return brain;
-  loadedAt = generation();
-  try {
-    const raw = await AsyncStorage.getItem(KEY);
-    if (raw) brain = { ...EMPTY_BRAIN, ...(JSON.parse(raw) as Partial<Brain>) };
-  } catch {
-    // start fresh
-  }
-  loaded = true;
-  return brain;
+/**
+ * Loads the saved brain once. If it cannot be read, works on in memory without saving (so the
+ * saved copy is not overwritten) and tries again on the next call.
+ */
+export function loadBrain(): Promise<Brain> {
+  if (loaded) return Promise.resolve(brain);
+  if (loading) return loading;
+  const at = generation();
+  const mine = ++loadSeq;
+  loading = loadPersisted<Brain>(KEY, failedOnce ? { delays: [] } : {}).then((res) => {
+    if (mine !== loadSeq) return brain; // an account switch started over
+    loading = null;
+    if (res.status === 'failed') {
+      failedOnce = true;
+      return brain;
+    }
+    const base = res.status === 'ok' && res.value ? { ...EMPTY_BRAIN, ...res.value } : EMPTY_BRAIN;
+    const edited = pending.length > 0;
+    brain = replayEdits(pending, base);
+    pending = [];
+    loaded = true;
+    loadedAt = at;
+    if (edited) save();
+    return brain;
+  });
+  return loading;
+}
+
+/** Applies a change now and, before a good load, keeps it to replay on the loaded brain. */
+function edit(fn: (b: Brain) => Brain) {
+  brain = fn(brain);
+  if (!loaded) pending.push(fn);
+  save();
 }
 
 function save() {
@@ -77,15 +111,12 @@ export function getBrain(): Brain {
 
 /** Records a question: interests and counters. */
 export function learnQuestion(opts: { tickers: string[]; topic: string | null }) {
-  brain = {
-    ...brain,
-    questions: brain.questions + 1,
-    tickers: { ...brain.tickers },
-    topics: { ...brain.topics },
-  };
-  for (const t of opts.tickers) brain.tickers[t] = (brain.tickers[t] ?? 0) + 1;
-  if (opts.topic) brain.topics[opts.topic] = (brain.topics[opts.topic] ?? 0) + 1;
-  save();
+  edit((b) => {
+    const next = { ...b, questions: b.questions + 1, tickers: { ...b.tickers }, topics: { ...b.topics } };
+    for (const t of opts.tickers) next.tickers[t] = (next.tickers[t] ?? 0) + 1;
+    if (opts.topic) next.topics[opts.topic] = (next.topics[opts.topic] ?? 0) + 1;
+    return next;
+  });
 }
 
 /** "my name is X" / "קוראים לי X" / "אני X". Returns the name when one was said. */
@@ -93,25 +124,25 @@ export function learnName(text: string): string | null {
   const m = text.match(/\bmy name is\s+([A-Za-z][\w-]{1,20})|\bcall me\s+([A-Za-z][\w-]{1,20})|קוראים לי\s+([א-ת][א-ת-]{1,20})|שמי\s+([א-ת][א-ת-]{1,20})/i);
   const name = m?.slice(1).find(Boolean);
   if (!name) return null;
-  brain = { ...brain, name };
-  save();
+  edit((b) => ({ ...b, name }));
   return name;
 }
 
 export function rememberWeb(q: string, a: { title: string; text: string; url: string }) {
-  brain = { ...brain, web: { ...brain.web, [normalize(q)]: a } };
-  // Keep the store small.
-  const keys = Object.keys(brain.web);
-  if (keys.length > 200) delete brain.web[keys[0]];
-  save();
+  edit((b) => {
+    const web = { ...b.web, [normalize(q)]: a };
+    // Keep the store small.
+    const keys = Object.keys(web);
+    if (keys.length > 200) delete web[keys[0]];
+    return { ...b, web };
+  });
 }
 
 /** Thumbs up/down on an answer: pins or switches the source for that question. */
 export function feedback(q: string, source: AnswerSource, good: boolean) {
   const k = normalize(q);
   const next: AnswerSource = good ? source : source === 'web' ? 'rules' : 'web';
-  brain = { ...brain, prefer: { ...brain.prefer, [k]: next }, helpful: brain.helpful + (good ? 1 : 0) };
-  save();
+  edit((b) => ({ ...b, prefer: { ...b.prefer, [k]: next }, helpful: b.helpful + (good ? 1 : 0) }));
 }
 
 /** Top symbols and topics the user asks about, most frequent first. */
