@@ -53,6 +53,8 @@ type LabState = LabPersisted & {
   hydrated: boolean;
   /** Saved data could not be read: changes stay in memory and are not saved until it can. */
   loadFailed: boolean;
+  /** Tries the load again now (the "Try again" button of ui/load-error.tsx). */
+  retryLoad: () => Promise<void>;
   /** Last Time Machine run for the draft plan (memory only). */
   tm: { planKey: string; result: TimeMachineResult } | null;
   accept: () => void;
@@ -109,7 +111,7 @@ export function LabProvider({ children }: { children: ReactNode }) {
   }, []);
   // Load, save and failed-load handling: state/use-persisted.ts. `setState` also records edits
   // made before a good load, to replay them on the loaded data.
-  const { state, update: setState, hydrated, loadFailed } = usePersisted<LabPersisted>(LAB_KEY, {
+  const { state, update: setState, hydrated, loadFailed, retry: retryLoad } = usePersisted<LabPersisted>(LAB_KEY, {
     initial: fresh,
     fresh,
     merge: mergeSaved,
@@ -157,8 +159,8 @@ export function LabProvider({ children }: { children: ReactNode }) {
   }, [setState]);
 
   const value = useMemo<LabState>(
-    () => ({ ...state, hydrated, loadFailed, tm, setTm, accept, setLimits, resetLimits, resetAccount, setDraft, setDraftPlan, placePractice, applyOrders, closeOrder, setRung, setSwitches }),
-    [state, hydrated, loadFailed, tm, accept, setLimits, resetLimits, resetAccount, setDraft, setDraftPlan, placePractice, applyOrders, closeOrder, setRung, setSwitches],
+    () => ({ ...state, hydrated, loadFailed, retryLoad, tm, setTm, accept, setLimits, resetLimits, resetAccount, setDraft, setDraftPlan, placePractice, applyOrders, closeOrder, setRung, setSwitches }),
+    [state, hydrated, loadFailed, retryLoad, tm, accept, setLimits, resetLimits, resetAccount, setDraft, setDraftPlan, placePractice, applyOrders, closeOrder, setRung, setSwitches],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

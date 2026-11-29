@@ -24,6 +24,7 @@ import { bidi } from '@/ui/bidi';
 
 import { fill, useApp } from './app-store';
 import { useLab } from './lab-store';
+import { loadedOk } from './load-gate';
 import { cancelScheduled, tagged } from './scheduled';
 
 const TICK_MS = 30_000;
@@ -94,7 +95,8 @@ function ringText(r: Ring, lang: Lang): { title: string; body: string } {
 /** Mounted once in the root layout. */
 export function LabMonitor() {
   const lab = useLab();
-  const { lang } = useApp();
+  const app = useApp();
+  const { lang } = app;
   const ref = useRef({ lab, lang });
   useEffect(() => {
     ref.current = { lab, lang };
@@ -104,13 +106,17 @@ export function LabMonitor() {
   // Time alerts follow the open trades and the switches.
   const open = openOrders(lab.account);
   const openKey = open.map((o) => `${o.id}:${o.status}:${o.flatByMs}`).join(',');
+  // Both wait for a good load of the Lab (and of the app, for the language): on a failed one the
+  // trades and switches in memory are defaults, and rescheduling would cancel the alerts already
+  // set for the real trades (P-118).
+  const ok = loadedOk(lab) && loadedOk(app);
   useEffect(() => {
-    if (!lab.hydrated) return;
+    if (!ok) return;
     scheduleLabTimeAlerts(openOrders(ref.current.lab.account), { timeAlerts: lab.timeAlerts, bell: lab.bell }, lang).catch(() => {});
-  }, [lab.hydrated, openKey, lab.timeAlerts, lab.bell, lang]);
+  }, [ok, openKey, lab.timeAlerts, lab.bell, lang]);
 
   useEffect(() => {
-    if (!lab.hydrated) return;
+    if (!ok) return;
     const tick = async () => {
       if (busy.current || AppState.currentState !== 'active') return;
       busy.current = true;
@@ -169,6 +175,6 @@ export function LabMonitor() {
       clearInterval(id);
       sub.remove();
     };
-  }, [lab.hydrated]);
+  }, [ok]);
   return null;
 }

@@ -88,6 +88,8 @@ type AppState = Persisted & {
   hydrated: boolean;
   /** Saved data could not be read: changes stay in memory and are not saved until it can. */
   loadFailed: boolean;
+  /** Tries the load again now (the "Try again" button of ui/load-error.tsx). */
+  retryLoad: () => Promise<void>;
   s: Strings;
   isRTL: boolean;
   setLang: (lang: Lang) => void;
@@ -165,7 +167,7 @@ const freshKeepLang = (prev: Persisted) => freshState(prev.lang);
 export function AppProvider({ children }: { children: ReactNode }) {
   // Load, save and failed-load handling: state/use-persisted.ts. `setState` also records edits
   // made before a good load, to replay them on the loaded data.
-  const { state, update: setState, hydrated, loadFailed } = usePersisted<Persisted>(STORAGE_KEY, {
+  const { state, update: setState, hydrated, loadFailed, retry: retryLoad } = usePersisted<Persisted>(STORAGE_KEY, {
     initial: initialState,
     fresh: freshKeepLang,
     merge: mergeSaved,
@@ -281,6 +283,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ...state,
       hydrated,
       loadFailed,
+      retryLoad,
       s: STRINGS[state.lang],
       isRTL: state.lang === 'he',
       setLang,
@@ -308,6 +311,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       state,
       hydrated,
       loadFailed,
+      retryLoad,
       setLang,
       saveProfile,
       updateProfile,

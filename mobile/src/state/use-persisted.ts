@@ -3,7 +3,8 @@
  * state/persisted.ts:
  *   - no save until a good load in the current account generation (state/account-vault.ts);
  *   - after the read retries fail, `loadFailed` is true, the app works on in memory, and loading
- *     is tried again each time the app comes back to the foreground;
+ *     is tried again each time the app comes back to the foreground, or when `retry()` is called
+ *     (the "Try again" button of ui/load-error.tsx);
  *   - edits made before a good load are replayed on top of the loaded data, then saved.
  *     DESIGN DECISION: if the app is closed while the load is still failing, those edits are lost
  *     rather than written over data that could not be read.
@@ -56,7 +57,7 @@ export function usePersisted<T extends object>(key: string, { initial, fresh, me
   }, []);
 
   const load = useCallback(
-    (fromScratch: boolean) => {
+    (fromScratch: boolean): Promise<void> => {
       const at = generation();
       const mine = ++seq.current;
       // Edits from before an account switch belong to the previous account.
@@ -73,7 +74,7 @@ export function usePersisted<T extends object>(key: string, { initial, fresh, me
         setLoadFailed(true);
         setHydrated(true);
       };
-      loadPersisted<T>(key)
+      return loadPersisted<T>(key)
         .then((res) => {
           if (mine !== seq.current) return;
           if (res.status === 'failed') return fail();
@@ -97,8 +98,13 @@ export function usePersisted<T extends object>(key: string, { initial, fresh, me
 
   useEffect(() => {
     load(false);
-    return onAccountSwitch(() => load(true));
+    return onAccountSwitch(() => {
+      load(true);
+    });
   }, [load]);
+
+  /** Loads again now (same as coming back to the foreground). Settles when that load has ended. */
+  const retry = useCallback(() => load(false), [load]);
 
   // Try again when the user comes back to the app.
   useEffect(() => {
@@ -113,5 +119,5 @@ export function usePersisted<T extends object>(key: string, { initial, fresh, me
     if (hydrated && canSave(loadedAt.current)) AsyncStorage.setItem(key, JSON.stringify(state)).catch(() => {});
   }, [key, state, hydrated]);
 
-  return { state, update, hydrated, loadFailed };
+  return { state, update, hydrated, loadFailed, retry };
 }
