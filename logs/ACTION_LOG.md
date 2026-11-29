@@ -406,3 +406,4 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-11-29 20:18 | Pushed both branches; opened PR #27 (P-117, stacked on #5) and PR #28 (P-118, stacked on #25) | PRs #27, #28 | Done |
 | 2026-11-29 20:20 | Recorded P-121…P-134; approved P-121–P-130, P-132–P-134; P-131 needs-human (sign-out alert cleanup); P-117/P-118 done | `logs/PROPOSALS.md` | Done |
 | 2026-11-29 20:22 | Evening Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md` | Done |
+| 2026-11-29 19:59 | PR #27 checks green (run 46292440497), PR #28 checks green (run 46292444132): typecheck, lint, vitest pass | PRs #27, #28 | Done |
