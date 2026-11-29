@@ -125,6 +125,17 @@ describe('paper account', () => {
     expect(tick2.exit).toEqual(once.exit);
     expect(tick2.exit).toMatchObject({ price: 370.04, reason: 'target' });
   });
+  it('an order saved by the old code with checkedTo inside a bar still checks that bar', () => {
+    const o = { ...makeOrder('1', plan, s, session.entriesUntilMs, T, 364.18), checkedTo: NY('2026-10-19', 10, 27) };
+    const after = advanceOrder(o, [bar(10, 20, 364, 366, 363, 365), bar(10, 25, 364, 365, 357, 358)], NY('2026-10-19', 10, 40), null);
+    expect(after).toMatchObject({ status: 'closed', exit: { price: 358.32, reason: 'stop', t: NY('2026-10-19', 10, 25) }, checkedTo: NY('2026-10-19', 10, 27) });
+  });
+  it('a closed order is never closed again', () => {
+    const o = makeOrder('1', plan, s, session.entriesUntilMs, T, 364.18);
+    const b = [bar(10, 20, 364, 366, 357, 358)];
+    const once = advanceOrder(o, b, NY('2026-10-19', 10, 26), null);
+    expect(advanceOrder(once, b, NY('2026-10-19', 10, 27), 300)).toEqual(once);
+  });
   it('empty bars leave checkedTo unchanged', () => {
     const o = makeOrder('1', plan, s, session.entriesUntilMs, T, 364.18);
     expect(advanceOrder(o, [], NY('2026-10-19', 10, 40), null).checkedTo).toBe(o.checkedTo);
