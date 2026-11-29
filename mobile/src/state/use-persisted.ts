@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { canSave, generation, onAccountSwitch } from './account-vault';
-import { loadPersisted, replayEdits } from './persisted';
+import { editsFor, loadPersisted, replayEdits, type TaggedEdit } from './persisted';
 
 type Edit<T> = (s: T) => T;
 
@@ -36,7 +36,12 @@ export function usePersisted<T extends object>(key: string, { initial, fresh, me
   /** Account-vault generation the state was loaded in (see state/account-vault.ts). */
   const loadedAt = useRef(-1);
   /** Edits since the last good load; null once loaded (nothing to replay). */
-  const pending = useRef<Edit<T>[] | null>([]);
+  const pending = useRef<TaggedEdit<T>[] | null>([]);
+  /**
+   * Generation of the data on screen. After an account switch it stays the old one until the new
+   * account's data is applied, so edits made on the old data are not replayed into the new one.
+   */
+  const screenGen = useRef(generation());
   /** Only the newest load may apply its result. */
   const seq = useRef(0);
   /** Latest state, for building the loaded state outside a state updater. */
@@ -46,7 +51,7 @@ export function usePersisted<T extends object>(key: string, { initial, fresh, me
   }, [state]);
 
   const update = useCallback((fn: Edit<T>) => {
-    pending.current?.push(fn);
+    pending.current?.push({ gen: screenGen.current, fn });
     setState(fn);
   }, []);
 
@@ -59,7 +64,12 @@ export function usePersisted<T extends object>(key: string, { initial, fresh, me
       onLoadStart?.(fromScratch);
       const fail = () => {
         loadedAt.current = -1;
-        if (fromScratch) setState(() => replayEdits(pending.current ?? [], fresh(current.current)));
+        if (fromScratch) {
+          const edits = editsFor(pending.current ?? [], at);
+          pending.current = edits.map((fn) => ({ gen: at, fn }));
+          screenGen.current = at;
+          setState(() => replayEdits(edits, fresh(current.current)));
+        }
         setLoadFailed(true);
         setHydrated(true);
       };
@@ -69,8 +79,9 @@ export function usePersisted<T extends object>(key: string, { initial, fresh, me
           if (res.status === 'failed') return fail();
           // Built outside the state updater so a throw here cannot break rendering.
           const base = res.status === 'ok' && res.value ? merge(res.value, current.current) : fresh(current.current);
-          const edits = pending.current ?? [];
+          const edits = editsFor(pending.current ?? [], at);
           pending.current = null;
+          screenGen.current = at;
           setState(() => replayEdits(edits, base));
           loadedAt.current = at;
           setLoadFailed(false);

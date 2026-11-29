@@ -23,6 +23,7 @@ import { netHoldings } from '@/engine/positions';
 import { journal, journalStats } from '@/lab/paper';
 import { fill, useApp } from '@/state/app-store';
 import { type Chat, newChatId, useAi } from '@/state/ai-store';
+import { generation } from '@/state/account-vault';
 import { useLab } from '@/state/lab-store';
 import { Button, Card, HelperAvatar, IconButton, Row, Txt } from '@/ui/components';
 import { useKeyboardInset } from '@/ui/keyboard';
@@ -143,6 +144,9 @@ export function ClaudeChat({ onOffline }: { onOffline: () => void }) {
   const send = async () => {
     const text = draft.trim();
     if (!text || busy) return;
+    // Account the turn belongs to: after a switch, its reply and memory notes are not saved.
+    const sentAt = generation();
+    const sameAccount = () => generation() === sentAt;
     const key = await ai.readKey();
     if (!key) {
       setError(s.ai.errors.noKey);
@@ -178,7 +182,7 @@ export function ClaudeChat({ onOffline }: { onOffline: () => void }) {
           },
         );
         const reply = out.aborted ? `${out.text}\n${s.ai.stopped}`.trim() : out.text;
-        ai.saveChat({ id, title: chat?.title ?? text.slice(0, 60), messages: [...history, { role: 'user', content: text }, { role: 'assistant', content: reply || '…' }], updatedAt: Date.now() });
+        if (sameAccount()) ai.saveChat({ id, title: chat?.title ?? text.slice(0, 60), messages: [...history, { role: 'user', content: text }, { role: 'assistant', content: reply || '…' }], updatedAt: Date.now() });
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
         return;
       }
@@ -200,6 +204,7 @@ export function ClaudeChat({ onOffline }: { onOffline: () => void }) {
           },
           onStatus: setStatus,
           onMemory: (n) => {
+            if (!sameAccount()) return;
             saved.push(n);
             ai.addMemory(n);
             setNotes((x) => [...x, n]);
@@ -213,7 +218,7 @@ export function ClaudeChat({ onOffline }: { onOffline: () => void }) {
       }
       if (res.stop === 'refusal') setError(s.ai.errors.refusal);
       const c: Chat = { id, title: chat?.title ?? text.slice(0, 60), messages, updatedAt: Date.now() };
-      ai.saveChat(c);
+      if (sameAccount()) ai.saveChat(c);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     } catch (e) {
       const k = e instanceof ProviderError ? e.kind : errorKind(e);

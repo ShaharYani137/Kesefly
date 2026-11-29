@@ -1,7 +1,7 @@
 /** Safe store loading (state/persisted.ts) with an in-memory AsyncStorage mock that can fail. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { corruptKey, loadPersisted, replayEdits } from '@/state/persisted';
+import { corruptKey, editsFor, loadPersisted, replayEdits, type TaggedEdit } from '@/state/persisted';
 
 const store = new Map<string, string>();
 let readFailures = 0;
@@ -111,5 +111,24 @@ describe('replayEdits', () => {
   it('returns the loaded state when there are no edits', () => {
     const base = { a: 1 };
     expect(replayEdits([], base)).toBe(base);
+  });
+});
+
+describe('editsFor', () => {
+  type S = { holdings: string[] };
+  const add = (sym: string) => (s: S) => ({ ...s, holdings: [...s.holdings, sym] });
+
+  it('keeps only edits made on the data of the generation being loaded', () => {
+    // A-on-screen edit (gen 0) made after the switch started, then edits on B's data (gen 1).
+    const edits: TaggedEdit<S>[] = [
+      { gen: 0, fn: add('A-ONLY') },
+      { gen: 1, fn: add('B1') },
+      { gen: 1, fn: add('B2') },
+    ];
+    expect(replayEdits(editsFor(edits, 1), { holdings: ['B'] })).toEqual({ holdings: ['B', 'B1', 'B2'] });
+  });
+
+  it('drops everything when no edit belongs to the loaded generation', () => {
+    expect(editsFor<S>([{ gen: 2, fn: add('X') }], 3)).toEqual([]);
   });
 });

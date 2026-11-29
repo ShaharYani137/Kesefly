@@ -75,3 +75,14 @@ export async function loadPersisted<T extends object>(key: string, opts: LoadOpt
 export function replayEdits<T>(edits: readonly ((s: T) => T)[], base: T): T {
   return edits.reduce((s, fn) => fn(s), base);
 }
+
+/** An edit tagged with the account generation of the data on screen when it was made. */
+export type TaggedEdit<T> = { gen: number; fn: (s: T) => T };
+
+/**
+ * The edits to replay onto data loaded in generation `gen`: only those made on that generation's
+ * data. Edits made while the previous account's data was still on screen are dropped.
+ */
+export function editsFor<T>(edits: readonly TaggedEdit<T>[], gen: number): ((s: T) => T)[] {
+  return edits.filter((e) => e.gen === gen).map((e) => e.fn);
+}

@@ -4,7 +4,7 @@
  * Saved chats keep Claude's full content blocks so a chat continues with its whole context.
  */
 import * as SecureStore from 'expo-secure-store';
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from 'react';
 
 import { usePersisted } from './use-persisted';
 
@@ -70,14 +70,18 @@ const mask = (k: string) => (k.length > 12 ? `${k.slice(0, 7)}…${k.slice(-4)}`
 
 export function AiProvider({ children }: { children: ReactNode }) {
   const [masked, setMasked] = useState<string | null>(null);
+  /** Only the newest keychain read may set the key state (a late read may be another account's). */
+  const keySeq = useRef(0);
   // The key is read on its own, so a keychain error does not fail the chats/memory load.
   const onLoadStart = useCallback((fromScratch: boolean) => {
+    const mine = ++keySeq.current;
+    // After an account switch, do not show the previous account's key while reading.
+    if (fromScratch) setMasked(null);
     SecureStore.getItemAsync(KEY_SLOT)
-      .then((key) => setMasked(key ? mask(key) : null))
-      .catch(() => {
-        // After an account switch, do not show the previous account's key.
-        if (fromScratch) setMasked(null);
-      });
+      .then((key) => {
+        if (mine === keySeq.current) setMasked(key ? mask(key) : null);
+      })
+      .catch(() => {});
   }, []);
   // Load, save and failed-load handling: state/use-persisted.ts. `setState` also records edits
   // made before a good load, to replay them on the loaded data.
@@ -91,10 +95,12 @@ export function AiProvider({ children }: { children: ReactNode }) {
   const saveKey = useCallback(async (key: string) => {
     const k = key.trim();
     await SecureStore.setItemAsync(KEY_SLOT, k);
+    keySeq.current += 1;
     setMasked(mask(k));
   }, []);
   const removeKey = useCallback(async () => {
     await SecureStore.deleteItemAsync(KEY_SLOT);
+    keySeq.current += 1;
     setMasked(null);
   }, []);
   const readKey = useCallback(() => SecureStore.getItemAsync(KEY_SLOT), []);
