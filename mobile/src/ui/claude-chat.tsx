@@ -162,7 +162,7 @@ export function ClaudeChat({ onOffline }: { onOffline: () => void }) {
     const saved: string[] = [];
     try {
       const d = new Date();
-      const system = systemPrompt({ lang, today: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, memory: ai.memory, data: dataSummary(), autoMemory: claude && ai.autoMemory });
+      const system = systemPrompt({ lang, today: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, memory: ai.memory, data: dataSummary(), autoMemory: claude && ai.autoMemory, webSearch: claude && ai.webSearch });
       if (!claude) {
         // Any other company: OpenAI-compatible Chat Completions, plain text history.
         const past: ChatMsg[] = history
