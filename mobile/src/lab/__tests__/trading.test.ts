@@ -106,6 +106,32 @@ describe('paper account', () => {
     expect(advanceOrder(lim, [bar(10, 20, 364, 366, 363, 365)], NY('2026-10-19', 15, 31), null).status).toBe('expired');
     expect(advanceOrder(lim, [bar(10, 20, 364, 366, 361.5, 365)], NY('2026-10-19', 10, 26), null)).toMatchObject({ status: 'open', fill: { price: 362 } });
   });
+  // P-110: checkedTo follows the bars, never the clock.
+  it('a stop inside bars that arrive after a failed fetch still closes the trade', () => {
+    const o = makeOrder('1', plan, s, session.entriesUntilMs, T, 364.18);
+    const failed = advanceOrder(o, [], NY('2026-10-19', 10, 31), null);
+    expect(failed.status).toBe('open');
+    const late = advanceOrder(failed, [bar(10, 20, 364, 366, 363, 365), bar(10, 25, 364, 365, 357, 358)], NY('2026-10-19', 10, 32), null);
+    expect(late).toMatchObject({ status: 'closed', exit: { price: 358.32, reason: 'stop', t: NY('2026-10-19', 10, 25) } });
+  });
+  it('a normal bar sequence over several ticks gives the same result as one pass', () => {
+    const o = makeOrder('1', plan, s, session.entriesUntilMs, T, 364.18);
+    const b1 = bar(10, 20, 364, 366, 363, 365);
+    const b2 = bar(10, 25, 365, 371, 364, 370.5);
+    const tick1 = advanceOrder(o, [b1], NY('2026-10-19', 10, 26), null);
+    expect(tick1).toMatchObject({ status: 'open', checkedTo: b1.t });
+    const tick2 = advanceOrder(tick1, [b1, b2], NY('2026-10-19', 10, 31), null);
+    const once = advanceOrder(o, [b1, b2], NY('2026-10-19', 10, 31), null);
+    expect(tick2.exit).toEqual(once.exit);
+    expect(tick2.exit).toMatchObject({ price: 370.04, reason: 'target' });
+  });
+  it('empty bars leave checkedTo unchanged', () => {
+    const o = makeOrder('1', plan, s, session.entriesUntilMs, T, 364.18);
+    expect(advanceOrder(o, [], NY('2026-10-19', 10, 40), null).checkedTo).toBe(o.checkedTo);
+    expect(advanceOrder(o, [], NY('2026-10-19', 10, 40), 365).checkedTo).toBe(o.checkedTo);
+    const lim = makeOrder('2', plan, sizeTrade(plan, DEFAULT_LIMITS, { limit: 362 }), session.entriesUntilMs, T, null);
+    expect(advanceOrder(lim, [], NY('2026-10-19', 10, 40), null)).toMatchObject({ status: 'pending', checkedTo: lim.checkedTo });
+  });
 });
 
 describe('alerts', () => {
