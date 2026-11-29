@@ -17,11 +17,13 @@ import { checkEvents, disableEventAlerts, enableEventAlerts, ensureEventsChannel
 import { AiProvider } from '@/state/ai-store';
 import { LabMonitor } from '@/state/lab-monitor';
 import { LabProvider, useLab } from '@/state/lab-store';
+import { appGate, loadedOk } from '@/state/load-gate';
 import { ensureChannel, scheduleWeeklyTips } from '@/state/notifications';
 import { AnimatedSplash } from '@/ui/animated-splash';
 import { AppTour } from '@/ui/app-tour';
 import { AuthScreen, LockScreen, PinSetup } from '@/ui/auth-screens';
 import { DialogHost } from '@/ui/dialog';
+import { LoadErrorScreen } from '@/ui/load-error';
 import { OfflineBanner } from '@/ui/offline-banner';
 import { syncIosWidget } from '@/widget/ios';
 import { refreshWidget } from '@/widget/task';
@@ -32,7 +34,7 @@ SplashScreen.preventAutoHideAsync();
 const FOREGROUND_CHECK_MS = 10 * 60_000;
 
 function RootStack() {
-  const { hydrated, onboarded } = useApp();
+  const { hydrated, loadFailed, onboarded, retryLoad } = useApp();
   const auth = useAuth();
   const [fontsLoaded] = useFonts({ Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold, Rubik_700Bold });
   const [intro, setIntro] = useState(true);
@@ -51,9 +53,16 @@ function RootStack() {
         <AuthScreen />
       ) : (
         <>
-          <AppStack />
+          {/* Saved data unreadable: no onboarding or other screen built on defaults (P-118). */}
+          {appGate({ hydrated, loadFailed, onboarded }) === 'loadError' ? (
+            <LoadErrorScreen onRetry={retryLoad} />
+          ) : (
+            <>
+              <AppStack />
+              <NotificationTaps />
+            </>
+          )}
           <NotificationSync />
-          <NotificationTaps />
           <LabMonitor />
           {/* Once, after the profile setup, while unlocked and after the intro animation. */}
           <AppTour ready={onboarded && auth.status === 'ready' && !intro} />
@@ -68,23 +77,29 @@ function RootStack() {
   );
 }
 
-/** Keeps the weekly tips in line with the plan, and the event-alert task with its switch. */
+/**
+ * Keeps the weekly tips in line with the plan, and the event-alert task with its switch.
+ * Settings-driven effects wait for a good load (`ok`): after a failed load the switches in memory
+ * are defaults (e.g. eventAlerts false), not the user's choice (P-118).
+ */
 function NotificationSync() {
-  const { notify, profile, s, lang, hydrated, eventAlerts, prefs } = useApp();
+  const app = useApp();
+  const { notify, profile, s, lang, hydrated, eventAlerts, prefs } = app;
+  const ok = loadedOk(app);
   const tipSound = prefs.sounds.tips;
   const sounds = prefs.sounds;
   // Language change: weekly tips are rebuilt in the new language (they are scheduled ahead),
   // and both Android channels are renamed so system settings show the app language.
   useEffect(() => {
-    if (hydrated && notify) scheduleWeeklyTips(profile, s, lang, tipSound).catch(() => {});
-  }, [notify, profile, s, lang, hydrated, tipSound]);
+    if (ok && notify) scheduleWeeklyTips(profile, s, lang, tipSound).catch(() => {});
+  }, [notify, profile, s, lang, ok, tipSound]);
   useEffect(() => {
-    if (!hydrated) return;
+    if (!ok) return;
     ensureChannel(s, sounds.tips).catch(() => {});
     ensureEventsChannel(lang, sounds).catch(() => {});
-  }, [s, lang, hydrated, sounds]);
+  }, [s, lang, ok, sounds]);
   useEffect(() => {
-    if (!hydrated) return;
+    if (!ok) return;
     if (!eventAlerts) {
       disableEventAlerts().catch(() => {});
       return;
@@ -93,9 +108,10 @@ function NotificationSync() {
     checkEvents().catch(() => {});
     const id = setInterval(() => checkEvents().catch(() => {}), FOREGROUND_CHECK_MS);
     return () => clearInterval(id);
-  }, [eventAlerts, hydrated]);
+  }, [eventAlerts, ok]);
   // New-message checks run only for cloud accounts (chat needs one). Signing out or a device
-  // account stops them and clears the icon badge.
+  // account stops them and clears the icon badge. Stopping depends only on the account; starting
+  // uses the saved language and sound, so it waits for a good load.
   const cloudAccount = useAuth().account?.mode === 'cloud';
   useEffect(() => {
     if (!hydrated) return;
@@ -103,9 +119,10 @@ function NotificationSync() {
       disableChatAlerts().catch(() => {});
       return;
     }
+    if (!ok) return;
     ensureChatChannel(lang, sounds.chat).catch(() => {});
     enableChatAlerts().catch(() => {});
-  }, [cloudAccount, hydrated, lang, sounds.chat]);
+  }, [cloudAccount, hydrated, ok, lang, sounds.chat]);
   return null;
 }
 
@@ -117,18 +134,21 @@ function NotificationSync() {
  * widget starts from fresh prices.
  */
 function WidgetSync() {
-  const { holdings, sales, dividends, lang, profile, hydrated } = useApp();
+  const app = useApp();
+  const { holdings, sales, dividends, lang, profile } = app;
+  // The widgets read the saved state: nothing to sync until it could be read (P-118).
+  const ok = loadedOk(app);
   const currency = profile.currency;
   // Open practice trades show on both widgets too.
   const labOpen = useLab().account.orders.filter((o) => o.status === 'open' || o.status === 'pending').map((o) => `${o.id}:${o.status}`).join(',');
   useEffect(() => {
-    if (!hydrated) return;
+    if (!ok) return;
     const id = setTimeout(() => {
       if (Platform.OS === 'android') refreshWidget().catch(() => {});
       if (Platform.OS === 'ios') syncIosWidget().catch(() => {});
     }, 800);
     return () => clearTimeout(id);
-  }, [holdings, sales, dividends, lang, currency, hydrated, labOpen]);
+  }, [holdings, sales, dividends, lang, currency, ok, labOpen]);
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
     const sub = AppState.addEventListener('change', (st) => {

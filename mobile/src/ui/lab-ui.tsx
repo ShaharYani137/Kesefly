@@ -11,8 +11,10 @@ import { openOrders } from '@/lab/paper';
 import { hhmm, type Zone } from '@/lab/sessions';
 import { fill, useApp } from '@/state/app-store';
 import { useLab } from '@/state/lab-store';
+import { labGate } from '@/state/load-gate';
 import { Card, Icon, Row, Txt } from '@/ui/components';
 import { Flag } from '@/ui/flags';
+import { LoadErrorScreen } from '@/ui/load-error';
 import { useTokens } from '@/ui/theme';
 
 /** "Practice" chip + the fine print. Every Lab screen ends with it. */
@@ -60,11 +62,16 @@ export function MarketFlag({ zone, width = 22 }: { zone: Zone; width?: number })
   return <Flag country={zone === 'TLV' ? 'IL' : 'US'} width={width} />;
 }
 
-/** Sends the user to the risk gate until they have passed it. */
+/**
+ * Sends the user to the risk gate until they have passed it. While the Lab data could not be
+ * read, `accepted` is a default, so the load error shows instead of the gate (P-118).
+ */
 export function GateGuard({ children }: { children: ReactNode }) {
   const lab = useLab();
-  if (!lab.hydrated) return null;
-  if (!lab.accepted) return <Redirect href="/lab/gate" />;
+  const gate = labGate(lab);
+  if (gate === 'wait') return null;
+  if (gate === 'loadError') return <LoadErrorScreen onRetry={lab.retryLoad} />;
+  if (gate === 'riskGate') return <Redirect href="/lab/gate" />;
   return <>{children}</>;
 }
 

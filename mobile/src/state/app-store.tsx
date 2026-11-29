@@ -3,11 +3,10 @@
  * settings, Kesefly Academy progress.
  * Persisted on-device only (AsyncStorage). Only stock symbols leave the phone (to Yahoo Finance, for prices).
  */
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useMemo } from 'react';
 
-import { canSave, generation, onAccountSwitch } from './account-vault';
+import { usePersisted } from './use-persisted';
 
 import { type AcademyProgress, completeLesson as completeLessonFn, EMPTY_PROGRESS, type Placement } from '@/engine/academy';
 import type { SavingsAccount } from '@/engine/savings';
@@ -87,6 +86,10 @@ type Persisted = {
 
 type AppState = Persisted & {
   hydrated: boolean;
+  /** Saved data could not be read: changes stay in memory and are not saved until it can. */
+  loadFailed: boolean;
+  /** Tries the load again now (the "Try again" button of ui/load-error.tsx). */
+  retryLoad: () => Promise<void>;
   s: Strings;
   isRTL: boolean;
   setLang: (lang: Lang) => void;
@@ -142,59 +145,39 @@ const freshState = (lang: Lang): Persisted => ({
   prefs: DEFAULT_PREFS,
 });
 
+/** Saved state onto defaults; the language on screen stays when none was saved. */
+const mergeSaved = (saved: Partial<Persisted>, prev: Persisted): Persisted => ({
+  lang: saved.lang ?? prev.lang,
+  profile: { ...EMPTY_PROFILE, ...saved.profile },
+  onboarded: saved.onboarded ?? false,
+  watchlist: Array.isArray(saved.watchlist) ? saved.watchlist : DEFAULT_WATCHLIST,
+  holdings: Array.isArray(saved.holdings) ? saved.holdings : [],
+  sales: Array.isArray(saved.sales) ? saved.sales : [],
+  dividends: Array.isArray(saved.dividends) ? saved.dividends : [],
+  savings: Array.isArray(saved.savings) ? saved.savings : [],
+  notify: saved.notify ?? false,
+  eventAlerts: saved.eventAlerts ?? false,
+  academy: { ...EMPTY_PROGRESS, ...saved.academy },
+  prefs: { ...DEFAULT_PREFS, ...saved.prefs, sounds: { ...DEFAULT_SOUNDS, ...saved.prefs?.sounds } },
+});
+const initialState = () => freshState(deviceLang());
+// After an account switch, start from defaults but keep the language on screen.
+const freshKeepLang = (prev: Persisted) => freshState(prev.lang);
+
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [hydrated, setHydrated] = useState(false);
-  const [state, setState] = useState<Persisted>(() => freshState(deviceLang()));
-  /** Account-vault generation the state was loaded in (see state/account-vault.ts). */
-  const loadedAt = useRef(-1);
+  // Load, save and failed-load handling: state/use-persisted.ts. `setState` also records edits
+  // made before a good load, to replay them on the loaded data.
+  const { state, update: setState, hydrated, loadFailed, retry: retryLoad } = usePersisted<Persisted>(STORAGE_KEY, {
+    initial: initialState,
+    fresh: freshKeepLang,
+    merge: mergeSaved,
+  });
 
-  const load = useCallback((fromScratch: boolean) => {
-    const at = generation();
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((raw) => {
-        // After an account switch, start from defaults but keep the language on screen.
-        if (fromScratch) setState((prev) => freshState(prev.lang));
-        if (!raw) return;
-        const saved = JSON.parse(raw) as Partial<Persisted>;
-        setState((prev) => ({
-          lang: saved.lang ?? prev.lang,
-          profile: { ...EMPTY_PROFILE, ...saved.profile },
-          onboarded: saved.onboarded ?? false,
-          watchlist: Array.isArray(saved.watchlist) ? saved.watchlist : DEFAULT_WATCHLIST,
-          holdings: Array.isArray(saved.holdings) ? saved.holdings : [],
-          sales: Array.isArray(saved.sales) ? saved.sales : [],
-          dividends: Array.isArray(saved.dividends) ? saved.dividends : [],
-          savings: Array.isArray(saved.savings) ? saved.savings : [],
-          notify: saved.notify ?? false,
-          eventAlerts: saved.eventAlerts ?? false,
-          academy: { ...EMPTY_PROGRESS, ...saved.academy },
-          prefs: { ...DEFAULT_PREFS, ...saved.prefs, sounds: { ...DEFAULT_SOUNDS, ...saved.prefs?.sounds } },
-        }));
-      })
-      .catch(() => {
-        // Corrupt or unreadable storage: start fresh rather than crash.
-      })
-      .finally(() => {
-        loadedAt.current = at;
-        setHydrated(true);
-      });
-  }, []);
-
-  useEffect(() => {
-    load(false);
-    return onAccountSwitch(() => load(true));
-  }, [load]);
-
-  useEffect(() => {
-    if (!hydrated || !canSave(loadedAt.current)) return;
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => {});
-  }, [state, hydrated]);
-
-  const setLang = useCallback((lang: Lang) => setState((p) => ({ ...p, lang })), []);
-  const saveProfile = useCallback((profile: Profile) => setState((p) => ({ ...p, profile, onboarded: true })), []);
+  const setLang = useCallback((lang: Lang) => setState((p) => ({ ...p, lang })), [setState]);
+  const saveProfile = useCallback((profile: Profile) => setState((p) => ({ ...p, profile, onboarded: true })), [setState]);
   const updateProfile = useCallback(
     (patch: Partial<Profile>) => setState((p) => ({ ...p, profile: { ...p.profile, ...patch } })),
-    [],
+    [setState],
   );
   const reset = useCallback(
     () =>
@@ -212,7 +195,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         academy: EMPTY_PROGRESS,
         prefs: p.prefs,
       })),
-    [],
+    [setState],
   );
   const addSymbol = useCallback(
     (symbol: string) =>
@@ -221,7 +204,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (!sym || p.watchlist.includes(sym)) return p;
         return { ...p, watchlist: [...p.watchlist, sym] };
       }),
-    [],
+    [setState],
   );
   const removeSymbol = useCallback(
     (symbol: string) =>
@@ -229,7 +212,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ...p,
         watchlist: p.watchlist.filter((x) => x !== symbol),
       })),
-    [],
+    [setState],
   );
   const addHolding = useCallback(
     (h: Omit<Holding, 'id'>) =>
@@ -237,13 +220,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ...p,
         holdings: [...p.holdings, { ...h, symbol: h.symbol.trim().toUpperCase(), id: newId() }],
       })),
-    [],
+    [setState],
   );
-  const removeHolding = useCallback((id: string) => setState((p) => ({ ...p, holdings: p.holdings.filter((h) => h.id !== id) })), []);
+  const removeHolding = useCallback((id: string) => setState((p) => ({ ...p, holdings: p.holdings.filter((h) => h.id !== id) })), [setState]);
   const updateHolding = useCallback(
     (id: string, patch: Partial<Omit<Holding, 'id' | 'symbol'>>) =>
       setState((p) => ({ ...p, holdings: p.holdings.map((h) => (h.id === id ? { ...h, ...patch } : h)) })),
-    [],
+    [setState],
   );
   const saveSymbolRecords = useCallback(
     (symbol: string, rec: SymbolRecords) =>
@@ -253,7 +236,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         sales: [...p.sales.filter((x) => x.symbol !== symbol), ...rec.sales.map((x) => ({ ...x, symbol }))],
         dividends: [...p.dividends.filter((x) => x.symbol !== symbol), ...rec.dividends.map((x) => ({ ...x, symbol }))],
       })),
-    [],
+    [setState],
   );
   const removeSymbolRecords = useCallback(
     (symbol: string) =>
@@ -263,7 +246,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         sales: p.sales.filter((x) => x.symbol !== symbol),
         dividends: p.dividends.filter((x) => x.symbol !== symbol),
       })),
-    [],
+    [setState],
   );
   const importRecords = useCallback(
     (rec: { lots: Omit<Holding, 'id'>[]; sales: Omit<Sale, 'id'>[]; dividends: Omit<Dividend, 'id'>[] }) =>
@@ -273,32 +256,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
         sales: [...p.sales, ...rec.sales.map((x) => ({ ...x, id: newId() }))],
         dividends: [...p.dividends, ...rec.dividends.map((x) => ({ ...x, id: newId() }))],
       })),
-    [],
+    [setState],
   );
   const saveSavings = useCallback(
     (a: SavingsAccount) =>
       setState((p) => ({ ...p, savings: p.savings.some((x) => x.id === a.id) ? p.savings.map((x) => (x.id === a.id ? a : x)) : [...p.savings, a] })),
-    [],
+    [setState],
   );
-  const removeSavings = useCallback((id: string) => setState((p) => ({ ...p, savings: p.savings.filter((x) => x.id !== id) })), []);
-  const setNotify = useCallback((notify: boolean) => setState((p) => ({ ...p, notify })), []);
-  const setEventAlerts = useCallback((eventAlerts: boolean) => setState((p) => ({ ...p, eventAlerts })), []);
+  const removeSavings = useCallback((id: string) => setState((p) => ({ ...p, savings: p.savings.filter((x) => x.id !== id) })), [setState]);
+  const setNotify = useCallback((notify: boolean) => setState((p) => ({ ...p, notify })), [setState]);
+  const setEventAlerts = useCallback((eventAlerts: boolean) => setState((p) => ({ ...p, eventAlerts })), [setState]);
   const savePlacement = useCallback(
     (placement: Placement) => setState((p) => ({ ...p, academy: { ...p.academy, placement } })),
-    [],
+    [setState],
   );
-  const setPrefs = useCallback((patch: Partial<Prefs>) => setState((p) => ({ ...p, prefs: { ...p.prefs, ...patch } })), []);
-  const resetAcademy = useCallback(() => setState((p) => ({ ...p, academy: EMPTY_PROGRESS })), []);
+  const setPrefs = useCallback((patch: Partial<Prefs>) => setState((p) => ({ ...p, prefs: { ...p.prefs, ...patch } })), [setState]);
+  const resetAcademy = useCallback(() => setState((p) => ({ ...p, academy: EMPTY_PROGRESS })), [setState]);
   const finishLesson = useCallback(
     (id: LessonId, correct: number, total: number) =>
       setState((p) => ({ ...p, academy: completeLessonFn(p.academy, id, correct, total) })),
-    [],
+    [setState],
   );
 
   const value = useMemo<AppState>(
     () => ({
       ...state,
       hydrated,
+      loadFailed,
+      retryLoad,
       s: STRINGS[state.lang],
       isRTL: state.lang === 'he',
       setLang,
@@ -325,6 +310,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [
       state,
       hydrated,
+      loadFailed,
+      retryLoad,
       setLang,
       saveProfile,
       updateProfile,

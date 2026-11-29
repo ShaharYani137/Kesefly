@@ -2,6 +2,8 @@ import { Redirect } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { useApp } from '@/state/app-store';
+import { appGate } from '@/state/load-gate';
+import { LoadErrorScreen } from '@/ui/load-error';
 import { Fonts, useTokens } from '@/ui/theme';
 
 /**
@@ -34,9 +36,12 @@ const TABS = [
 export const unstable_settings = { initialRouteName: 'index' };
 
 export default function TabsLayout() {
-  const { onboarded, s, lang, isRTL } = useApp();
+  const { hydrated, loadFailed, onboarded, retryLoad, s, lang, isRTL } = useApp();
   const { colors, isIOS } = useTokens();
-  if (!onboarded) return <Redirect href="/onboarding" />;
+  // The root layout already shows the load error; this keeps the redirect safe on its own (P-118).
+  const gate = appGate({ hydrated, loadFailed, onboarded });
+  if (gate === 'loadError') return <LoadErrorScreen onRetry={retryLoad} />;
+  if (gate === 'onboarding') return <Redirect href="/onboarding" />;
 
   const tabs = isRTL ? [...TABS].reverse() : TABS;
   return (

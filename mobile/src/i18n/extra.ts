@@ -62,6 +62,13 @@ const en = {
     delete: 'Delete digit',
   },
   offline: 'You are offline. Prices and news need Wi-Fi or mobile data.',
+  /** Saved data could not be read (ui/load-error.tsx). */
+  loadError: {
+    title: 'Couldn’t load your data',
+    body: 'Your saved data was not changed. Kesefly tries again each time you come back to the app.',
+    retry: 'Try again',
+    retrying: 'Retrying…',
+  },
   clock: {
     title: 'Markets and time',
     phone: 'Your phone',
@@ -488,6 +495,12 @@ const he: ExtraStrings = {
     delete: 'מחיקת ספרה',
   },
   offline: 'אין חיבור לרשת. מחירים וחדשות צריכים Wi-Fi או נתונים סלולריים.',
+  loadError: {
+    title: 'לא הצלחנו לטעון את הנתונים שלכם',
+    body: 'הנתונים השמורים לא השתנו. כספלי מנסה שוב בכל פעם שחוזרים לאפליקציה.',
+    retry: 'לנסות שוב',
+    retrying: 'מנסים שוב…',
+  },
   clock: {
     title: 'שווקים ושעון',
     phone: 'הטלפון שלכם',
