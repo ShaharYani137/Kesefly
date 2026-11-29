@@ -62,7 +62,16 @@ export type SystemContext = {
   /** Plain-text summary of the user's numbers, only when they opted in. */
   data: string | null;
   autoMemory: boolean;
+  /** The web_search tool is on for this turn (Claude only). */
+  webSearch: boolean;
 };
+
+/**
+ * Privacy rule for the web_search tool (P-117): search queries go to the search backend, so they
+ * must never carry the user's own figures or anything that identifies them.
+ */
+export const WEB_SEARCH_PRIVACY_RULE =
+  'Web search privacy rule: your web_search queries leave this chat and go to a search service. Never put the user\'s personal details in a query: no income, salary, savings, net worth, debts, goals, position sizes, share counts or amounts, account or broker names, names, places or anything else that could identify them or their finances. Search only for general facts, tickers, rates, rules and other public data (for example "S&P 500 average annual return" or "AAPL earnings date"), then apply the user\'s numbers yourself in your answer.';
 
 export function systemPrompt(c: SystemContext): string {
   const parts = [
@@ -74,6 +83,7 @@ export function systemPrompt(c: SystemContext): string {
     `Today is ${c.today}.`,
   ];
   if (c.autoMemory) parts.push('When the user tells you a lasting fact about themselves (goals, family, country, preferences, how they like answers), call save_memory with one short sentence. Do not save passing questions, numbers that change daily, or anything sensitive like passwords or account numbers.');
+  if (c.webSearch) parts.push(WEB_SEARCH_PRIVACY_RULE);
   if (c.memory.trim()) parts.push(`What you remember about the user (their own notes and saved memories):\n${c.memory.trim()}`);
   if (c.data) parts.push(`The user's numbers in Kesefly (they chose to share them):\n${c.data}`);
   return parts.join('\n\n');

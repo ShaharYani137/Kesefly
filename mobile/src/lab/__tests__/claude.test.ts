@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { runTurn, systemPrompt, visibleText } from '@/engine/claude';
+import { runTurn, systemPrompt, visibleText, WEB_SEARCH_PRIVACY_RULE } from '@/engine/claude';
 
 /** A fake Anthropic streaming endpoint: answers each request with the next scripted SSE body. */
 function fakeApi(replies: string[][]) {
@@ -87,12 +87,26 @@ describe('Claude chat engine', () => {
   });
 
   it('system prompt: recommend-only, language, memory, opt-in data only', () => {
-    const p = systemPrompt({ lang: 'he', today: '2026-11-20', memory: '- Lives in Haifa', data: null, autoMemory: true });
+    const p = systemPrompt({ lang: 'he', today: '2026-11-20', memory: '- Lives in Haifa', data: null, autoMemory: true, webSearch: false });
     expect(p).toContain('never tell the user to buy or sell');
     expect(p).toContain('Answer in Hebrew');
     expect(p).toContain('Lives in Haifa');
     expect(p).toContain('save_memory');
     expect(p).not.toContain("user's numbers in Kesefly");
-    expect(systemPrompt({ lang: 'en', today: '2026-11-20', memory: '', data: 'Cash 100', autoMemory: false })).toContain('Cash 100');
+    expect(systemPrompt({ lang: 'en', today: '2026-11-20', memory: '', data: 'Cash 100', autoMemory: false, webSearch: false })).toContain('Cash 100');
+  });
+
+  it('adds the web search privacy rule only when web search is on, and keeps the shared numbers (P-117)', () => {
+    const on = systemPrompt({ lang: 'en', today: '2026-11-20', memory: '', data: 'Salary 9000 USD/month', autoMemory: false, webSearch: true });
+    expect(on).toContain(WEB_SEARCH_PRIVACY_RULE);
+    expect(on).toContain('web_search queries');
+    expect(on).toMatch(/Never put the user's personal details in a query/);
+    for (const w of ['income', 'salary', 'savings', 'net worth', 'goals', 'position sizes', 'account']) expect(WEB_SEARCH_PRIVACY_RULE).toContain(w);
+    expect(on).toContain("user's numbers in Kesefly");
+    expect(on).toContain('Salary 9000 USD/month');
+    const off = systemPrompt({ lang: 'he', today: '2026-11-20', memory: '', data: 'Salary 9000 USD/month', autoMemory: false, webSearch: false });
+    expect(off).not.toContain(WEB_SEARCH_PRIVACY_RULE);
+    expect(off).not.toContain('web_search');
+    expect(off).toContain('Salary 9000 USD/month');
   });
 });
