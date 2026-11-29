@@ -441,3 +441,10 @@ One section per working session. Newest at bottom.
 - **Work done:** no human replies or merges since morning. P-099 → PR #23, P-102 → PR #24 (both on #5). Audits gave P-107…P-112; P-113 from the P-099 security review.
 - **Decisions:** approved P-107, P-108, P-110–P-113; P-109 needs-human (session handling); P-100 scope extended to look-alike letters.
 - **Next steps:** implement P-107 and P-110; next audit security-guardian + performance-engineer; confirm checks on #23 / #24.
+
+## Session 25 — 2026-11-29 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** morning Boss cycle: check changes, audit security-guardian + performance-engineer, decide, implement P-107 and P-110, log.
+- **Work done:** no human replies or merges since last evening. P-107 → PR #25, P-110 → PR #26 (both on #5). P-110 failed QA once (limit fill bar), fixed. Audits gave P-114…P-117; review follow-ups P-118…P-120.
+- **Decisions:** approved P-114, P-116, P-117, P-118, P-120; rejected P-115 (duplicate); P-119 needs-human (sign-out parking of corrupt copies).
+- **Next steps:** implement P-118 and P-117; confirm checks on #25 / #26; next audit connectivity-engineer + product-ux.

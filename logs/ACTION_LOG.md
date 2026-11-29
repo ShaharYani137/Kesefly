@@ -392,3 +392,9 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-11-28 20:10 | Recorded P-107…P-113; approved P-107, P-108, P-110–P-113; P-109 needs-human (session handling); P-099/P-102 done; P-100 note extended | `logs/PROPOSALS.md` | Done |
 | 2026-11-28 20:12 | Evening Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
 | 2026-11-28 19:58 | PR #23 checks green (run 46172817333), PR #24 checks green (run 46172819491): typecheck, lint, vitest pass | PRs #23, #24 | Done |
+| 2026-11-29 08:45 | Boss morning cycle start: no human replies, merges or comments since 2026-11-28 evening; npm registry still unreachable; team files from `Shavit` | — | Done |
+| 2026-11-29 08:50 | Briefed security-guardian + performance-engineer (AUDIT); connectivity-engineer IMPLEMENT P-107 on `agents/2026-11-29-load-guard`, IMPLEMENT P-110 on `agents/2026-11-29-paper-stops` (both from main + b9e1bd1) | — | Done |
+| 2026-11-29 09:15 | Reviews: P-107 qa-tester PASS + security-guardian PASS with low findings → fixed (862742a), QA re-review PASS; P-110 qa-tester FAIL (limit fill bar) → fixed (7492109), re-review PASS | worktrees | Done |
+| 2026-11-29 09:25 | Pushed both branches; opened PR #25 (P-107) and PR #26 (P-110), stacked on #5 | PRs #25, #26 | Done |
+| 2026-11-29 09:28 | Recorded P-114…P-120; approved P-114, P-116, P-117, P-118, P-120; rejected P-115 (duplicate of P-107); P-119 needs-human (sign-out parking); P-107/P-110 done | `logs/PROPOSALS.md` | Done |
+| 2026-11-29 09:30 | Morning Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |

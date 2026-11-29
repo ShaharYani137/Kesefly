@@ -344,3 +344,30 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - P-113: follow-ups to #23 (groups, old names).
 
 **Next:** implement P-107 (data loss) and P-110 (practice-trade stops). Next audit: security-guardian + performance-engineer.
+
+## 2026-11-29 morning
+
+**Still blocked locally:** the cloud run still cannot reach the npm registry, so typecheck, lint and vitest run only on GitHub (PR #5 checks). No human replies, merges or new comments since last evening.
+
+**Waiting for you**
+1. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** Twenty-one checked fixes (#6–#26) are stacked on it.
+2. **P-119: should sign-out also park the new "corrupt data" recovery copies?** PR #25 keeps a copy of any saved data that can't be read, so it can be recovered. On sign-out that copy stays on the phone unparked. Nothing reads it back, so the next account can't see it, but it can overwrite it. Fix: add the 4 copy keys to the sign-out list. This changes sign-out handling, so it needs you. **Recommendation: yes**, after #25.
+3. **Still open, recommendations unchanged:** P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024 (off); P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-107: a failed storage read no longer saves empty defaults over holdings, savings, Lab trades or AI chats. Edits are kept and saved after the next good load, and an account switch can't leak edits, a streaming reply or the masked key into the other account. [#25](https://github.com/ShaharYani137/Kesefly/pull/25), stacked on #5. qa-tester PASS, security-guardian PASS. Checks pending.
+- P-110: practice trades no longer skip a stop or target that arrives in a late bar, and a limit fill bar never closes its own trade. About 10× fewer Lab saves. [#26](https://github.com/ShaharYani137/Kesefly/pull/26), stacked on #5. qa-tester FAIL, then PASS after the fix. Checks pending.
+- From before: #5–#24.
+
+**Security**
+- P-116 (low, approved): the widgets show net worth, holdings and the practice trade even when the app PIN lock is on. Android does not hide them at all.
+- P-117 (low, approved): with "share my numbers" on, Claude web search could put the user's own figures into search queries.
+
+**Approved / rejected since last update**
+- P-114 (approved): stop the AI chat history growing to several MB with stored web-search blocks.
+- P-115 (rejected): duplicate of P-107.
+- P-116, P-117 (approved): see Security.
+- P-118 (approved): show "couldn't load your data" instead of onboarding while a load is failing.
+- P-120 (approved): a limit order doesn't expire before late bars are checked.
+
+**Next:** implement P-118 (after #25) and P-117. Confirm checks on #25 / #26. Next audit: connectivity-engineer + product-ux.
