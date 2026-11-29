@@ -130,6 +130,24 @@ describe('paper account', () => {
     const after = advanceOrder(o, [bar(10, 20, 364, 366, 363, 365), bar(10, 25, 364, 365, 357, 358)], NY('2026-10-19', 10, 40), null);
     expect(after).toMatchObject({ status: 'closed', exit: { price: 358.32, reason: 'stop', t: NY('2026-10-19', 10, 25) }, checkedTo: NY('2026-10-19', 10, 27) });
   });
+  it('a limit fill bar never closes the trade, also when checked again on a later tick', () => {
+    const lim = { ...makeOrder('2', plan, sizeTrade(plan, DEFAULT_LIMITS, { limit: 362 }), session.entriesUntilMs, T, null), stop: 356, target: 370 };
+    const fillBar = bar(10, 25, 364, 365, 355, 360);
+    const t1 = advanceOrder(lim, [fillBar], NY('2026-10-19', 10, 31), null);
+    expect(t1).toMatchObject({ status: 'open', fill: { price: 362, t: fillBar.t } });
+    const t2 = advanceOrder(t1, [fillBar], NY('2026-10-19', 10, 32), null);
+    expect(t2).toMatchObject({ status: 'open', exit: null });
+    for (const [next, exit] of [
+      [bar(10, 30, 360, 361, 355, 357), { price: 356, reason: 'stop' }],
+      [bar(10, 30, 365, 371, 364, 370.5), { price: 370, reason: 'target' }],
+    ] as const) {
+      const twoTick = advanceOrder(t2, [fillBar, next], NY('2026-10-19', 10, 36), null);
+      const onePass = advanceOrder(lim, [fillBar, next], NY('2026-10-19', 10, 36), null);
+      expect(twoTick.exit).toMatchObject({ ...exit, t: next.t });
+      expect(twoTick.exit).toEqual(onePass.exit);
+      expect(twoTick.fill).toEqual(onePass.fill);
+    }
+  });
   it('a closed order is never closed again', () => {
     const o = makeOrder('1', plan, s, session.entriesUntilMs, T, 364.18);
     const b = [bar(10, 20, 364, 366, 357, 358)];

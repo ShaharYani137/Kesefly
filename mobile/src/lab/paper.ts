@@ -114,6 +114,9 @@ export function advanceOrder(order: PaperOrder, bars: Candle[], now: number, liv
     }
     if (o.status === 'open' && o.fill) {
       if (b.t < o.fill.t) continue;
+      // A limit fill came from a bar starting at fill.t: that bar's low/high count only for the
+      // fill, also when it is checked again on a later tick. A market fill keeps its creation bar.
+      if (o.type === 'limit' && b.t <= o.fill.t) continue;
       if (b.t >= o.flatByMs) {
         close(b.o, b.t, 'flat');
         break;
