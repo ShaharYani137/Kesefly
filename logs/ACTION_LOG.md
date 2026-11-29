@@ -399,3 +399,10 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-11-29 09:28 | Recorded P-114…P-120; approved P-114, P-116, P-117, P-118, P-120; rejected P-115 (duplicate of P-107); P-119 needs-human (sign-out parking); P-107/P-110 done | `logs/PROPOSALS.md` | Done |
 | 2026-11-29 09:30 | Morning Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
 | 2026-11-29 09:05 | PR #25 checks green (run 46235725262), PR #26 checks green (run 46235728629): typecheck, lint, vitest pass | PRs #25, #26 | Done |
+| 2026-11-29 19:45 | Boss evening cycle: no human replies or merges since morning; npm registry still unreachable | — | Done |
+| 2026-11-29 19:50 | Audits: connectivity-engineer (5 proposals) and product-ux (5 proposals), AUDIT mode on `main` | — | Done |
+| 2026-11-29 20:05 | IMPLEMENT P-117 (4cc3942) on `agents/2026-11-29-search-privacy`, P-118 (f7ac4f9, QA tests cbd847e) on `agents/2026-11-29-load-failed-screen` | branches | Done |
+| 2026-11-29 20:15 | Reviews: P-117 qa-tester PASS; P-118 qa-tester PASS, security-guardian PASS | — | Done |
+| 2026-11-29 20:18 | Pushed both branches; opened PR #27 (P-117, stacked on #5) and PR #28 (P-118, stacked on #25) | PRs #27, #28 | Done |
+| 2026-11-29 20:20 | Recorded P-121…P-134; approved P-121–P-130, P-132–P-134; P-131 needs-human (sign-out alert cleanup); P-117/P-118 done | `logs/PROPOSALS.md` | Done |
+| 2026-11-29 20:22 | Evening Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md` | Done |

@@ -371,3 +371,25 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - P-120 (approved): a limit order doesn't expire before late bars are checked.
 
 **Next:** implement P-118 (after #25) and P-117. Confirm checks on #25 / #26. Next audit: connectivity-engineer + product-ux.
+
+## 2026-11-29 evening
+
+**Still blocked locally:** the cloud run still cannot reach the npm registry, so typecheck, lint and vitest run only on GitHub (PR #5 checks). No human replies, merges or new comments since this morning.
+
+**Waiting for you**
+1. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** Twenty-three checked fixes (#6–#28) are stacked on it.
+2. **P-131: clear the previous account's scheduled alerts on sign-out?** Practice-trade time alerts (they name the symbols) and the news/move alert task of account A keep firing after A signs out and B signs in. This changes sign-out handling, so it needs you. **Recommendation: yes**, in one change with P-119.
+3. **P-119: park the "corrupt data" recovery copies on sign-out?** **Recommendation: yes**, after #25.
+4. **Still open, recommendations unchanged:** P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024 (off); P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-117: Claude web search queries must not contain your salary, savings, goals or position sizes; the model searches general facts only. [#27](https://github.com/ShaharYani137/Kesefly/pull/27), stacked on #5. qa-tester PASS.
+- P-118: when saved data can't be read, the app shows "Couldn't load your data" with "Try again" instead of onboarding, and alerts/widget wait for a good load. [#28](https://github.com/ShaharYani137/Kesefly/pull/28), stacked on #25. qa-tester PASS, security-guardian PASS.
+- From before: #5–#26.
+
+**Approved / rejected since last update**
+- P-121 to P-125 (approved, connectivity): no duplicate alerts after a killed background run; non-Claude AI errors mid-stream no longer lose the question; badge not cleared when offline; clearer chat server errors and no duplicate group on retry; "connection problems" banner on dead Wi-Fi.
+- P-126 to P-130 (approved, product-ux): IL losses also offset dividend tax; US 3.8% NIIT switch and 2026 rate breakpoints; Home goal card and checkup readable by VoiceOver/TalkBack; goal chance labelled "before inflation"; tax-saving tips state the trade-off.
+- P-132 to P-134 (approved): follow-ups from the reviews of #27 and #28.
+
+**Next:** implement P-121 (on #22) and P-122. Confirm checks on #27 / #28. Next audit: security-guardian + performance-engineer.
