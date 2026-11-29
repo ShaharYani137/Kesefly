@@ -44,7 +44,9 @@ export type PaperOrder = {
   status: OrderStatus;
   fill: { price: number; t: number } | null;
   exit: { price: number; t: number; reason: ExitReason } | null;
-  /** Last instant the bars were checked up to. */
+  /** Start time of the newest bar checked so far (creation or manual-close time before any bar).
+   * Never set to the clock by `advanceOrder`: bars that arrive late (failed or delayed fetch) must
+   * still be checked for the stop and target. */
   checkedTo: number;
   note?: string;
 };
@@ -93,7 +95,9 @@ export function advanceOrder(order: PaperOrder, bars: Candle[], now: number, liv
     o.status = 'closed';
     o.exit = { price: r2(price), t, reason };
   };
+  let newest = o.checkedTo;
   for (const b of bars) {
+    newest = Math.max(newest, b.t);
     if (b.t + stepMs <= o.checkedTo && o.status === 'open') continue;
     if (o.status === 'pending') {
       if (b.t < o.createdAt - stepMs) continue;
@@ -110,6 +114,9 @@ export function advanceOrder(order: PaperOrder, bars: Candle[], now: number, liv
     }
     if (o.status === 'open' && o.fill) {
       if (b.t < o.fill.t) continue;
+      // A limit fill came from a bar starting at fill.t: that bar's low/high count only for the
+      // fill, also when it is checked again on a later tick. A market fill keeps its creation bar.
+      if (o.type === 'limit' && b.t <= o.fill.t) continue;
       if (b.t >= o.flatByMs) {
         close(b.o, b.t, 'flat');
         break;
@@ -130,7 +137,9 @@ export function advanceOrder(order: PaperOrder, bars: Candle[], now: number, liv
     else if (live >= o.target) close(live, now, 'target');
     else if (now >= o.flatByMs) close(live, now, 'flat');
   }
-  o.checkedTo = Math.max(o.checkedTo, now);
+  // Only as far as the bars go, never to `now` (P-110): the newest bar may still be forming, so it
+  // is checked again next time; older bars are skipped.
+  o.checkedTo = newest;
   return o;
 }
 
