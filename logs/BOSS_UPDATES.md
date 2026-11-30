@@ -405,8 +405,8 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 4. **Still open, recommendations unchanged:** P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024 (off); P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
 
 **Done (awaiting your merge)**
-- P-121: a background alert run that is killed after posting no longer posts the same story, big move or chat again; runs stop cleanly after 20 s. [#29](https://github.com/ShaharYani137/Kesefly/pull/29), stacked on #22. qa-tester PASS, security-guardian PASS.
-- P-122: non-Claude AI errors mid-reply no longer lose the question; cut replies are kept and marked "(Reply cut off)"; the key check times out after 15 s. [#30](https://github.com/ShaharYani137/Kesefly/pull/30), stacked on #5. qa-tester PASS, security-guardian PASS.
+- P-121: a background alert run that is killed after posting no longer posts the same story, big move or chat again; runs stop cleanly after 20 s. [#29](https://github.com/ShaharYani137/Kesefly/pull/29), stacked on #22. qa-tester PASS, security-guardian PASS. Checks green (run 46369764085).
+- P-122: non-Claude AI errors mid-reply no longer lose the question; cut replies are kept and marked "(Reply cut off)"; the key check times out after 15 s. [#30](https://github.com/ShaharYani137/Kesefly/pull/30), stacked on #5. qa-tester PASS, security-guardian PASS. Checks green (run 46369768506).
 - From before: #5–#28.
 
 **Security**
@@ -420,4 +420,4 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - P-139 (approved): notification sounds at 16 kHz, about 250 KB smaller.
 - Notes added to P-005, P-009 and P-119.
 
-**Next:** confirm checks on #29 / #30; implement P-136 and P-137. Next audit: connectivity-engineer + ios-specialist.
+**Next:** implement P-136 and P-137. Next audit: connectivity-engineer + ios-specialist.
