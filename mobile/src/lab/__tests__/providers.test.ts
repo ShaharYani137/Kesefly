@@ -70,7 +70,32 @@ describe('AI providers: any company', () => {
     const f = answer(sse([{ error: { message: 'You exceeded your current quota', type: 'insufficient_quota', code: 'insufficient_quota' } }]));
     const err = await streamChat([], opts(f), () => {}).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ProviderError);
-    expect(err).toMatchObject({ kind: 'rate', partial: '', message: 'You exceeded your current quota' });
+    // Out of credit is not a rate limit: 'other', so the provider's own message is shown (P-137).
+    expect(err).toMatchObject({ kind: 'other', partial: '', message: 'You exceeded your current quota' });
+  });
+
+  // P-137: quota / billing / credit errors are not "wait and try again".
+  it('maps out-of-credit and billing errors to other, keeping real rate limits as rate', async () => {
+    const kind = async (error: unknown) => ((await streamChat([], opts(answer(sse([{ error }]))), () => {}).catch((e: unknown) => e)) as ProviderError).kind;
+    expect(await kind({ message: 'You exceeded your current quota', type: 'insufficient_quota', code: 429 })).toBe('other');
+    expect(await kind({ message: 'Billing hard limit has been reached', type: 'invalid_request_error', code: 'billing_hard_limit_reached' })).toBe('other');
+    expect(await kind({ message: 'Your credit balance is too low to access the Anthropic API.', type: 'invalid_request_error' })).toBe('other');
+    expect(await kind({ message: 'Insufficient credits', code: 402 })).toBe('other');
+    expect(await kind({ message: 'Rate limit reached for gpt-4o', type: 'requests', code: 'rate_limit_exceeded' })).toBe('rate');
+    expect(await kind({ message: 'You exceeded your current quota, please check your plan and billing details.', code: 429, status: 'RESOURCE_EXHAUSTED' })).toBe('rate');
+    expect(await kind({ message: 'billing', type: 'authentication_error', code: 401 })).toBe('auth');
+  });
+
+  it('shows the provider message for an out-of-credit HTTP 429, and keeps other 429s as rate', async () => {
+    const http = (status: number, body: unknown) => (async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status })) as unknown as typeof fetch;
+    const quota = { error: { message: 'You exceeded your current quota, please check your plan and billing details.', type: 'insufficient_quota', code: 'insufficient_quota' } };
+    await expect(streamChat([], opts(http(429, quota)), () => {})).rejects.toMatchObject({ kind: 'other', message: quota.error.message });
+    const credit = { type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } };
+    await expect(streamChat([], opts(http(400, credit)), () => {})).rejects.toMatchObject({ kind: 'other', message: credit.error.message });
+    const limit = { error: { message: 'Rate limit reached', type: 'requests', code: 'rate_limit_exceeded' } };
+    await expect(streamChat([], opts(http(429, limit)), () => {})).rejects.toMatchObject({ kind: 'rate' });
+    await expect(streamChat([], opts(http(429, { error: { message: 'odd' } })), () => {})).rejects.toMatchObject({ kind: 'rate' });
+    await expect(streamChat([], opts(http(500, 'not json')), () => {})).rejects.toMatchObject({ kind: 'overloaded', message: 'HTTP 500 not json' });
   });
 
   it('throws on an error event mid-reply and carries the partial text', async () => {

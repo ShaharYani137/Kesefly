@@ -145,12 +145,15 @@ export async function streamChat(messages: ChatMsg[], o: GenericOptions, onText:
   if (!res.ok) {
     let detail = '';
     try {
-      detail = (await res.text()).slice(0, 200);
+      detail = await res.text();
     } catch {
       // ignore
     }
+    // Out of credit (OpenAI sends insufficient_quota with HTTP 429): show the provider's own message, not "wait and try again".
+    const body = bareError(detail);
+    if (body?.billing) throw new ProviderError('other', body.msg);
     const kind = res.status === 401 || res.status === 403 ? 'auth' : res.status === 429 ? 'rate' : res.status >= 500 ? 'overloaded' : 'other';
-    throw new ProviderError(kind, `HTTP ${res.status} ${detail}`);
+    throw new ProviderError(kind, `HTTP ${res.status} ${detail.slice(0, 200)}`);
   }
   let text = '';
   let cut = false;
@@ -196,7 +199,16 @@ export async function streamChat(messages: ChatMsg[], o: GenericOptions, onText:
   return { text, aborted: false, cut };
 }
 
-type StreamError = { kind: ProviderErrorKind; msg: string };
+type StreamError = { kind: ProviderErrorKind; msg: string; billing?: boolean };
+
+/**
+ * Out of credit or over a spending limit: waiting will not help, so these go to 'other' and the
+ * provider's own message is shown. OpenAI insufficient_quota / billing_hard_limit_reached,
+ * Anthropic "credit balance is too low", OpenRouter / DeepSeek "insufficient credits / balance".
+ * Gemini RESOURCE_EXHAUSTED stays 'rate': it is sent for per-minute limits too.
+ */
+const BILLING_TAG = /insufficient_quota|billing|credit|insufficient_balance|payment_required/;
+const BILLING_MSG = /credit balance is too low|insufficient (credits|balance|funds)/i;
 
 /** Kind of an error object a provider sends inside a stream or as a bare JSON body. */
 function streamError(err: unknown): StreamError {
@@ -204,15 +216,18 @@ function streamError(err: unknown): StreamError {
   const msg = typeof e.message === 'string' && e.message ? e.message.slice(0, 200) : 'stream error';
   const tag = `${String(e.type ?? '')} ${String(e.code ?? '')} ${String(e.status ?? '')}`.toLowerCase();
   const n = Number(e.code ?? e.status);
-  const kind: ProviderErrorKind =
-    n === 401 || n === 403 || /auth|api_key|permission|unauthenticated/.test(tag)
-      ? 'auth'
+  const auth = n === 401 || n === 403 || /auth|api_key|permission|unauthenticated/.test(tag);
+  const billing = !auth && (BILLING_TAG.test(tag) || BILLING_MSG.test(msg));
+  const kind: ProviderErrorKind = auth
+    ? 'auth'
+    : billing
+      ? 'other'
       : n === 429 || /rate|quota|resource_exhausted/.test(tag)
         ? 'rate'
         : n >= 500 || /overload|server_error|unavailable|internal/.test(tag)
           ? 'overloaded'
           : 'other';
-  return { kind, msg };
+  return billing ? { kind, msg, billing } : { kind, msg };
 }
 
 /** A whole body that is just `{"error": …}` (no "data:" lines). */
