@@ -55,6 +55,12 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/package-lock.json
 
+      # P-136: the Supabase URL and key are baked into the app. Fail before anything is built if
+      # the key is a secret/service_role key or the URL is not https. Prints only which rule
+      # failed, never the values. Both empty = device mode, allowed.
+      - name: Check Supabase build values (public key, https)
+        run: node scripts/check-supabase-env.mjs
+
       - name: Install JavaScript packages
         run: npm ci
 
