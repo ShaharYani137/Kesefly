@@ -443,3 +443,92 @@ describe('checkEvents saves each alert right after posting (P-121)', () => {
     expect(seen()).toEqual(before);
   });
 });
+
+describe('checkEvents deadline edge cases (P-121 QA)', () => {
+  const setState = (extra: Record<string, unknown>) =>
+    m.store.set(STATE, JSON.stringify({ lang: 'en', eventAlerts: true, holdings: [], prefs: { quietHours: false }, ...extra }));
+
+  beforeEach(() => {
+    m.store.clear();
+    setState({});
+    m.getEvents.mockReset().mockResolvedValue([story('a'), story('b')]);
+    m.getQuotes.mockReset().mockResolvedValue({});
+    m.notify.mockReset().mockResolvedValue('id');
+    m.tasks.clear();
+    vi.resetModules();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('first launch (no seen record) timing out leaves an unlocked empty record, and the next run posts', async () => {
+    vi.useFakeTimers();
+    m.getEvents.mockReturnValueOnce(new Promise(() => {}));
+    const { checkEvents } = await import('@/state/event-alerts');
+    const p = checkEvents();
+    for (let i = 0; i < 20 && !m.getEvents.mock.calls.length; i++) await flush();
+    vi.advanceTimersByTime(RUN_DEADLINE_MS);
+    expect(await p).toBe(0);
+    expect(seen()).toEqual({ ids: [], lastCheck: 0, moves: [] });
+    vi.useRealTimers();
+
+    expect(await checkEvents()).toBe(2);
+    expect(seen()?.ids).toEqual(['a', 'b']);
+    expect(seen()?.runningSince).toBeUndefined();
+  });
+
+  it('time running out between two posts: stops before the next post, keeps the posted one and the last-check time', async () => {
+    vi.useFakeTimers();
+    const before = { ids: ['old'], lastCheck: Date.now() - 60_000, moves: [] };
+    m.store.set(SEEN, JSON.stringify(before));
+    // Posting the first alert takes the run past its deadline.
+    m.notify.mockImplementationOnce(async () => void vi.advanceTimersByTime(RUN_DEADLINE_MS));
+    const { EVENTS_TASK } = await import('@/state/event-alerts');
+    expect(await m.tasks.get(EVENTS_TASK)!()).toBe(1); // Success, not Failed
+    expect(m.notify).toHaveBeenCalledTimes(1);
+    expect(seen()).toEqual({ ids: ['a', 'old'], lastCheck: before.lastCheck, moves: [] });
+  });
+
+  it('leaves no deadline timer behind, after a normal run and after a timed-out one', async () => {
+    vi.useFakeTimers();
+    setState({ holdings: [{ symbol: 'AAPL' }] });
+    const { checkEvents } = await import('@/state/event-alerts');
+    expect(await checkEvents()).toBe(2);
+    expect(vi.getTimerCount()).toBe(0);
+
+    m.getEvents.mockReturnValueOnce(new Promise(() => {}));
+    const p = checkEvents();
+    for (let i = 0; i < 20 && m.getEvents.mock.calls.length < 2; i++) await flush();
+    vi.advanceTimersByTime(RUN_DEADLINE_MS);
+    expect(await p).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  // vitest fails the run on an unhandled rejection, so this test needs no listener of its own.
+  it('a fetch that fails after the deadline is not an unhandled rejection', async () => {
+    vi.useFakeTimers();
+    let fail!: (e: Error) => void;
+    m.getEvents.mockReturnValueOnce(new Promise((_, rej) => (fail = rej)));
+    const { checkEvents } = await import('@/state/event-alerts');
+    const p = checkEvents();
+    for (let i = 0; i < 20 && !m.getEvents.mock.calls.length; i++) await flush();
+    vi.advanceTimersByTime(RUN_DEADLINE_MS);
+    expect(await p).toBe(0);
+    fail(new Error('network gone'));
+    vi.useRealTimers();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(seen()?.runningSince).toBeUndefined();
+  });
+
+  it('the in-app check and the background task share one timed-out run', async () => {
+    vi.useFakeTimers();
+    m.getEvents.mockReturnValueOnce(new Promise(() => {}));
+    const { checkEvents, EVENTS_TASK } = await import('@/state/event-alerts');
+    const fg = checkEvents();
+    const bg = m.tasks.get(EVENTS_TASK)!();
+    for (let i = 0; i < 20 && !m.getEvents.mock.calls.length; i++) await flush();
+    vi.advanceTimersByTime(RUN_DEADLINE_MS);
+    expect(await fg).toBe(0);
+    expect(await bg).toBe(1);
+    expect(m.getEvents).toHaveBeenCalledTimes(1);
+    expect(seen()?.runningSince).toBeUndefined();
+  });
+});

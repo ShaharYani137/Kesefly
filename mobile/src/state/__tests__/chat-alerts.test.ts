@@ -117,3 +117,43 @@ describe('checkChats (P-121)', () => {
     expect(notified()).toBeNull();
   });
 });
+
+describe('checkChats deadline edge cases (P-121 QA)', () => {
+  beforeEach(() => {
+    m.store.clear();
+    m.store.set('investapp/state/v1', JSON.stringify({ lang: 'en' }));
+    m.listConversations.mockReset().mockResolvedValue([conv('a', '2026-11-30T10:00:00Z'), conv('b', '2026-11-30T10:01:00Z')]);
+    m.notify.mockReset().mockResolvedValue('id');
+    m.badge.mockReset().mockResolvedValue(true);
+    vi.resetModules();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('time running out between two posts: the second chat stays unmarked and is posted next run', async () => {
+    vi.useFakeTimers();
+    m.notify.mockImplementationOnce(async () => void vi.advanceTimersByTime(RUN_DEADLINE_MS));
+    const { checkChats } = await import('@/state/chat-alerts');
+    expect(await checkChats()).toBe(1);
+    expect(notified()).toEqual({ a: '2026-11-30T10:00:00Z' });
+    vi.useRealTimers();
+
+    m.notify.mockClear();
+    expect(await checkChats()).toBe(1);
+    expect(m.notify.mock.calls[0][0].content.data.url).toBe('/chats/b');
+  });
+
+  it('a chat-list error (not the deadline) is still thrown and marks nothing', async () => {
+    m.listConversations.mockRejectedValueOnce(new Error('401'));
+    const { checkChats } = await import('@/state/chat-alerts');
+    await expect(checkChats()).rejects.toThrow('401');
+    expect(notified()).toBeNull();
+    expect(m.notify).not.toHaveBeenCalled();
+  });
+
+  it('leaves no deadline timer behind', async () => {
+    vi.useFakeTimers();
+    const { checkChats } = await import('@/state/chat-alerts');
+    expect(await checkChats()).toBe(2);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
