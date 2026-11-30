@@ -134,4 +134,96 @@ describe('AI providers: any company', () => {
       vi.useRealTimers();
     }
   });
+
+  // P-122 QA: edge cases around Stop, empty replies, bodies that do not stream, and the key-check timer.
+  it('returns an empty, not-aborted result when the provider sends only [DONE]', async () => {
+    const seen: string[] = [];
+    expect(await streamChat([], opts(answer('data: [DONE]\n\n')), (t) => seen.push(t))).toEqual({ text: '', aborted: false, cut: false });
+    expect(seen).toEqual([]);
+  });
+
+  it('does not treat "error": null in a normal chunk as an error', async () => {
+    const f = answer(sse([{ error: null, choices: [{ delta: { content: 'Fine' } }] }]) + 'data: [DONE]\n\n');
+    expect(await streamChat([], opts(f), () => {})).toEqual({ text: 'Fine', aborted: false, cut: false });
+  });
+
+  it('returns aborted with the partial text, without throwing, when the user presses Stop mid-reply', async () => {
+    const enc = new TextEncoder();
+    const ctl = new AbortController();
+    const f = (async () => {
+      let sent = false;
+      const body = new ReadableStream<Uint8Array>({
+        pull(c) {
+          if (!sent) {
+            sent = true;
+            c.enqueue(enc.encode(sse([{ choices: [{ delta: { content: 'Part' } }] }])));
+            return;
+          }
+          return new Promise<void>((resolve) => {
+            ctl.signal.addEventListener('abort', () => {
+              c.error(new DOMException('aborted', 'AbortError'));
+              resolve();
+            });
+          });
+        },
+      });
+      return new Response(body, { status: 200 });
+    }) as unknown as typeof fetch;
+    const r = streamChat([], { ...opts(f), signal: ctl.signal }, () => {
+      ctl.abort();
+    });
+    expect(await r).toEqual({ text: 'Part', aborted: true, cut: false });
+  });
+
+  it('returns aborted with no text when Stop comes before the response', async () => {
+    const ctl = new AbortController();
+    const f = ((_u: string, init: RequestInit) =>
+      new Promise<Response>((_, reject) => init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))))) as unknown as typeof fetch;
+    const r = streamChat([], { ...opts(f), signal: ctl.signal }, () => {});
+    ctl.abort();
+    expect(await r).toEqual({ text: '', aborted: true, cut: false });
+  });
+
+  it('handles error events and the length limit when the body does not stream', async () => {
+    const whole = (raw: string) => (async () => ({ ok: true, status: 200, body: null, text: async () => raw })) as unknown as typeof fetch;
+    const bare = await streamChat([], opts(whole(JSON.stringify({ error: { message: 'bad key', code: 401 } }))), () => {}).catch((e: unknown) => e);
+    expect(bare).toMatchObject({ kind: 'auth', partial: '', message: 'bad key' });
+    const mid = await streamChat([], opts(whole(sse([{ choices: [{ delta: { content: 'Hi' } }] }, { error: { message: 'x', code: 500 } }]))), () => {}).catch((e: unknown) => e);
+    expect(mid).toMatchObject({ kind: 'overloaded', partial: 'Hi' });
+    const cut = whole(sse([{ choices: [{ delta: { content: 'Long' }, finish_reason: 'length' }] }]) + 'data: [DONE]\n\n');
+    expect(await streamChat([], opts(cut), () => {})).toEqual({ text: 'Long', aborted: false, cut: true });
+  });
+
+  it('always clears the key-check timer', async () => {
+    const realSet = globalThis.setTimeout;
+    const realClear = globalThis.clearTimeout;
+    const live = new Set<unknown>();
+    globalThis.setTimeout = ((fn: () => void, ms?: number) => {
+      const h = realSet(fn, ms);
+      live.add(h);
+      return h;
+    }) as typeof setTimeout;
+    globalThis.clearTimeout = ((h: Parameters<typeof clearTimeout>[0]) => {
+      live.delete(h);
+      realClear(h);
+    }) as typeof clearTimeout;
+    try {
+      const ok = (async () => new Response(JSON.stringify({ data: [{ id: 'gpt-4o' }] }), { status: 200 })) as unknown as typeof fetch;
+      const bad = (async () => new Response('no', { status: 401 })) as unknown as typeof fetch;
+      const down = (async () => new Response('no', { status: 500 })) as unknown as typeof fetch;
+      const junk = (async () => new Response('not json', { status: 200 })) as unknown as typeof fetch;
+      const boom = (async () => {
+        throw new TypeError('offline');
+      }) as unknown as typeof fetch;
+      expect((await listModels('https://a/v1', 'k', [], ok)).status).toBe('ok');
+      expect(await listModels('https://a/v1', 'k', [], bad)).toEqual({ status: 'bad' });
+      expect(await listModels('https://a/v1', 'k', [], down)).toEqual({ status: 'network' });
+      expect(await listModels('https://a/v1', 'k', [], junk)).toEqual({ status: 'ok', models: [] });
+      expect(await listModels('https://a/v1', 'k', [], boom)).toEqual({ status: 'network' });
+      expect(live.size).toBe(0);
+    } finally {
+      globalThis.setTimeout = realSet;
+      globalThis.clearTimeout = realClear;
+    }
+  });
 });
