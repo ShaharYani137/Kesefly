@@ -421,3 +421,31 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - Notes added to P-005, P-009 and P-119.
 
 **Next:** implement P-136 and P-137. Next audit: connectivity-engineer + ios-specialist.
+
+## 2026-11-30 evening
+
+**Still blocked locally:** the cloud run still cannot reach the npm registry, so typecheck, lint and vitest run only on GitHub (PR checks). No human replies, merges or new comments since this morning. 29 agent PRs are now open and waiting.
+
+**Waiting for you**
+1. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** Twenty-seven checked fixes (#6–#32) are stacked on it. If reviewing all of them is too much, tell me which areas to stop on and I'll slow down.
+2. **P-135: cap chat message size on the server** (5 MB of spaces is accepted today). **Recommendation: yes**, in one migration with P-001/P-002/P-003/P-063/P-100.
+3. **P-131 + P-119: clean up the previous account on sign-out?** **Recommendation: yes**, one change.
+4. **Still open, recommendations unchanged:** P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024 (off); P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-136: Android and iOS builds stop before building if the Supabase key is a secret/service key or the URL isn't https; the key is never printed. [#31](https://github.com/ShaharYani137/Kesefly/pull/31), stacked on #11. qa-tester PASS, security-guardian PASS.
+- P-137: out-of-credit AI errors show the provider's message instead of "wait and try again"; real rate limits unchanged. [#32](https://github.com/ShaharYani137/Kesefly/pull/32), stacked on #30. qa-tester PASS (after 2 small fixes), security-guardian PASS.
+- From before: #5–#30.
+
+**Security**
+- P-145 (low, approved): the AI key field invites iPhone password autofill, so a saved website password could be sent to an AI provider by mistake.
+
+**Approved / rejected since last update**
+- P-140 (approved): Home/Stocks prices refresh on return to the app, on focus and on reconnect, with an "as of" time when old.
+- P-141 (approved): the portfolio chart no longer quietly leaves out holdings whose history failed.
+- P-142 (approved): Claude key check times out after 15 s instead of ~3 min.
+- P-143 (approved): VoiceOver announces replies, errors and PIN progress.
+- P-144 (approved): on iPhone, New chat and the assessment open as real sheets with Close.
+- P-145 (approved): see Security. P-146 (approved): follow-up to #31, warn on a key with a trailing newline.
+
+**Next:** implement P-145 and P-142. Confirm checks on #31 / #32. Next audit: security-guardian + product-ux.

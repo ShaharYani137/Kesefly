@@ -414,3 +414,9 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-11-30 09:10 | Recorded P-135…P-139; P-135 needs-human (chat body limit on live DB); approved P-136–P-139; P-121/P-122 done; notes on P-005, P-009, P-119 | `logs/PROPOSALS.md` | Done |
 | 2026-11-30 09:12 | Morning Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
 | 2026-11-30 08:57 | PR #29 checks green (run 46369764085), PR #30 checks green (run 46369768506): typecheck, lint, vitest pass | PRs #29, #30 | Done |
+| 2026-11-30 19:42 | Evening Boss cycle: no human replies, merges or new PR comments since the morning; npm registry still unreachable (CI only) | — | Done |
+| 2026-11-30 19:45 | Briefed connectivity-engineer + ios-specialist (AUDIT); security-guardian IMPLEMENT P-136 on `agents/2026-11-30-anon-key-check` (from #11); connectivity-engineer IMPLEMENT P-137 on `agents/2026-11-30-quota-errors` (from #30) | — | Done |
+| 2026-11-30 20:05 | Reviews: P-136 qa-tester PASS, security-guardian PASS; P-137 qa-tester PASS with 2 low findings, fixed (019e673), security-guardian PASS | — | Done |
+| 2026-11-30 20:10 | Pushed both branches; opened PR #31 (P-136, stacked on #11) and PR #32 (P-137, stacked on #30) | PRs #31, #32 | Done |
+| 2026-11-30 20:12 | Recorded P-140…P-146, all approved; P-136/P-137 done | `logs/PROPOSALS.md` | Done |
+| 2026-11-30 20:14 | Evening Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
