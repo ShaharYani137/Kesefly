@@ -96,6 +96,11 @@ describe('AI providers: any company', () => {
     await expect(streamChat([], opts(http(429, limit)), () => {})).rejects.toMatchObject({ kind: 'rate' });
     await expect(streamChat([], opts(http(429, { error: { message: 'odd' } })), () => {})).rejects.toMatchObject({ kind: 'rate' });
     await expect(streamChat([], opts(http(500, 'not json')), () => {})).rejects.toMatchObject({ kind: 'overloaded', message: 'HTTP 500 not json' });
+    // A bad key wins over a billing-looking body.
+    await expect(streamChat([], opts(http(401, { error: { message: 'Your credit balance is too low', type: 'invalid_request_error' } })), () => {})).rejects.toMatchObject({ kind: 'auth' });
+    await expect(streamChat([], opts(http(403, { error: { message: 'x', code: 'insufficient_quota' } })), () => {})).rejects.toMatchObject({ kind: 'auth' });
+    // A billing body with no message falls back to the HTTP status, not "stream error".
+    await expect(streamChat([], opts(http(429, { error: { code: 'insufficient_quota' } })), () => {})).rejects.toMatchObject({ kind: 'other', message: 'HTTP 429' });
   });
 
   it('throws on an error event mid-reply and carries the partial text', async () => {

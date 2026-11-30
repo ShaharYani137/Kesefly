@@ -150,8 +150,9 @@ export async function streamChat(messages: ChatMsg[], o: GenericOptions, onText:
       // ignore
     }
     // Out of credit (OpenAI sends insufficient_quota with HTTP 429): show the provider's own message, not "wait and try again".
-    const body = bareError(detail);
-    if (body?.billing) throw new ProviderError('other', body.msg);
+    // A bad key (401/403) still wins over a billing-looking body.
+    const body = bareError(detail, `HTTP ${res.status}`);
+    if (body?.billing && res.status !== 401 && res.status !== 403) throw new ProviderError('other', body.msg);
     const kind = res.status === 401 || res.status === 403 ? 'auth' : res.status === 429 ? 'rate' : res.status >= 500 ? 'overloaded' : 'other';
     throw new ProviderError(kind, `HTTP ${res.status} ${detail.slice(0, 200)}`);
   }
@@ -211,9 +212,9 @@ const BILLING_TAG = /insufficient_quota|billing|credit|insufficient_balance|paym
 const BILLING_MSG = /credit balance is too low|insufficient (credits|balance|funds)/i;
 
 /** Kind of an error object a provider sends inside a stream or as a bare JSON body. */
-function streamError(err: unknown): StreamError {
+function streamError(err: unknown, fallback = 'stream error'): StreamError {
   const e = (typeof err === 'object' && err ? err : { message: String(err) }) as { message?: unknown; type?: unknown; code?: unknown; status?: unknown };
-  const msg = typeof e.message === 'string' && e.message ? e.message.slice(0, 200) : 'stream error';
+  const msg = typeof e.message === 'string' && e.message ? e.message.slice(0, 200) : fallback;
   const tag = `${String(e.type ?? '')} ${String(e.code ?? '')} ${String(e.status ?? '')}`.toLowerCase();
   const n = Number(e.code ?? e.status);
   const auth = n === 401 || n === 403 || /auth|api_key|permission|unauthenticated/.test(tag);
@@ -231,12 +232,12 @@ function streamError(err: unknown): StreamError {
 }
 
 /** A whole body that is just `{"error": …}` (no "data:" lines). */
-function bareError(raw: string): StreamError | null {
+function bareError(raw: string, fallback?: string): StreamError | null {
   const t = raw.trim();
   if (!t.startsWith('{')) return null;
   try {
     const j = JSON.parse(t) as { error?: unknown };
-    return j.error ? streamError(j.error) : null;
+    return j.error ? streamError(j.error, fallback) : null;
   } catch {
     return null;
   }
