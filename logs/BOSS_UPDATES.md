@@ -433,8 +433,8 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 4. **Still open, recommendations unchanged:** P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024 (off); P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
 
 **Done (awaiting your merge)**
-- P-136: Android and iOS builds stop before building if the Supabase key is a secret/service key or the URL isn't https; the key is never printed. [#31](https://github.com/ShaharYani137/Kesefly/pull/31), stacked on #11. qa-tester PASS, security-guardian PASS.
-- P-137: out-of-credit AI errors show the provider's message instead of "wait and try again"; real rate limits unchanged. [#32](https://github.com/ShaharYani137/Kesefly/pull/32), stacked on #30. qa-tester PASS (after 2 small fixes), security-guardian PASS.
+- P-136: Android and iOS builds stop before building if the Supabase key is a secret/service key or the URL isn't https; the key is never printed. [#31](https://github.com/ShaharYani137/Kesefly/pull/31), stacked on #11. qa-tester PASS, security-guardian PASS. Checks green (run 46477443668).
+- P-137: out-of-credit AI errors show the provider's message instead of "wait and try again"; real rate limits unchanged. [#32](https://github.com/ShaharYani137/Kesefly/pull/32), stacked on #30. qa-tester PASS (after 2 small fixes), security-guardian PASS. Checks green (run 46477452476).
 - From before: #5–#30.
 
 **Security**
