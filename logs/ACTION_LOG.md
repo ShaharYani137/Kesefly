@@ -407,3 +407,9 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-11-29 20:20 | Recorded P-121…P-134; approved P-121–P-130, P-132–P-134; P-131 needs-human (sign-out alert cleanup); P-117/P-118 done | `logs/PROPOSALS.md` | Done |
 | 2026-11-29 20:22 | Evening Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md` | Done |
 | 2026-11-29 19:59 | PR #27 checks green (run 46292440497), PR #28 checks green (run 46292444132): typecheck, lint, vitest pass | PRs #27, #28 | Done |
+| 2026-11-30 08:45 | Morning Boss cycle start: no human replies, merges or new PR comments since 2026-11-29 evening | — | Done |
+| 2026-11-30 08:50 | Briefed security-guardian + performance-engineer (AUDIT) and connectivity-engineer (IMPLEMENT P-121, P-122) in parallel | — | Done |
+| 2026-11-30 09:05 | Reviews: P-121 qa-tester PASS (+8 tests, 781bb8d); P-122 qa-tester PASS (+6 tests, 8840c83); security-guardian PASS on both | — | Done |
+| 2026-11-30 09:08 | Pushed both branches; opened PR #29 (P-121, stacked on #22) and PR #30 (P-122, stacked on #5) | PRs #29, #30 | Done |
+| 2026-11-30 09:10 | Recorded P-135…P-139; P-135 needs-human (chat body limit on live DB); approved P-136–P-139; P-121/P-122 done; notes on P-005, P-009, P-119 | `logs/PROPOSALS.md` | Done |
+| 2026-11-30 09:12 | Morning Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |

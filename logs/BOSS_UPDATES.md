@@ -393,3 +393,31 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - P-132 to P-134 (approved): follow-ups from the reviews of #27 and #28.
 
 **Next:** implement P-121 (on #22) and P-122. Confirm checks on #27 / #28. Next audit: security-guardian + performance-engineer.
+
+## 2026-11-30 morning
+
+**Still blocked locally:** the cloud run still cannot reach the npm registry, so typecheck, lint and vitest run only on GitHub (PR #5 checks). No human replies, merges or new comments since last evening.
+
+**Waiting for you**
+1. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** Twenty-five checked fixes (#6–#30) are stacked on it.
+2. **P-135: cap chat message size on the server?** The 4000-character rule measures the text after trimming spaces, so anyone can store a message of "a" plus megabytes of spaces (tested: 5 MB accepted). That can freeze another user's chat list and fill the database. `add_group_members` has no member cap either. Live Supabase change, so it needs you. **Recommendation: yes**, in the same migration as P-001/P-002/P-003/P-063/P-100.
+3. **P-131 + P-119: clean up the previous account on sign-out?** (scheduled alerts, recovery copies, and now the widget quote cache). **Recommendation: yes**, one change.
+4. **Still open, recommendations unchanged:** P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024 (off); P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-121: a background alert run that is killed after posting no longer posts the same story, big move or chat again; runs stop cleanly after 20 s. [#29](https://github.com/ShaharYani137/Kesefly/pull/29), stacked on #22. qa-tester PASS, security-guardian PASS.
+- P-122: non-Claude AI errors mid-reply no longer lose the question; cut replies are kept and marked "(Reply cut off)"; the key check times out after 15 s. [#30](https://github.com/ShaharYani137/Kesefly/pull/30), stacked on #5. qa-tester PASS, security-guardian PASS.
+- From before: #5–#28.
+
+**Security**
+- P-135 (low, needs-human): see above.
+- P-136 (low, approved): builds don't check that the Supabase key is really the public anon key; a pasted secret key would ship inside the APK.
+
+**Approved / rejected since last update**
+- P-136 (approved): pre-build check for the anon key and https URL.
+- P-137 (approved): "out of credit" AI errors no longer say "wait and try again" (follow-up to #30).
+- P-138 (approved): Live events list renders only the cards on screen.
+- P-139 (approved): notification sounds at 16 kHz, about 250 KB smaller.
+- Notes added to P-005, P-009 and P-119.
+
+**Next:** confirm checks on #29 / #30; implement P-136 and P-137. Next audit: connectivity-engineer + ios-specialist.
