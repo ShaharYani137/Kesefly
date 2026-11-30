@@ -63,22 +63,32 @@ export function chatModels(ids: string[], prefer: RegExp[]): string[] {
 
 export type KeyCheck = { status: 'ok'; models: string[] } | { status: 'bad' | 'network' };
 
+/** DESIGN DECISION: a key check gives up after 15 s, so the settings screen never spins forever. */
+export const LIST_MODELS_TIMEOUT_MS = 15_000;
+
 /** Lists models with the key: proves the key works and gives the model picker. */
 export async function listModels(baseUrl: string, key: string, prefer: RegExp[], fetchImpl: typeof fetch = fetch): Promise<KeyCheck> {
-  let res: Response;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), LIST_MODELS_TIMEOUT_MS);
   try {
-    res = await fetchImpl(`${baseUrl.replace(/\/+$/, '')}/models`, { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } });
-  } catch {
-    return { status: 'network' };
-  }
-  if (res.status === 401 || res.status === 403 || res.status === 400) return { status: 'bad' };
-  if (!res.ok) return { status: 'network' };
-  try {
-    const body = (await res.json()) as { data?: { id?: string }[]; models?: { id?: string; name?: string }[] };
-    const ids = (body.data ?? body.models ?? []).map((m) => m.id ?? (m as { name?: string }).name ?? '').filter(Boolean);
-    return { status: 'ok', models: chatModels(ids, prefer) };
-  } catch {
-    return { status: 'ok', models: [] };
+    let res: Response;
+    try {
+      res = await fetchImpl(`${baseUrl.replace(/\/+$/, '')}/models`, { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' }, signal: ctl.signal });
+    } catch {
+      return { status: 'network' };
+    }
+    if (res.status === 401 || res.status === 403 || res.status === 400) return { status: 'bad' };
+    if (!res.ok) return { status: 'network' };
+    try {
+      const body = (await res.json()) as { data?: { id?: string }[]; models?: { id?: string; name?: string }[] };
+      const ids = (body.data ?? body.models ?? []).map((m) => m.id ?? (m as { name?: string }).name ?? '').filter(Boolean);
+      return { status: 'ok', models: chatModels(ids, prefer) };
+    } catch {
+      // A body cut by the timeout is a network failure; a body that is not the usual JSON is not.
+      return ctl.signal.aborted ? { status: 'network' } : { status: 'ok', models: [] };
+    }
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -92,20 +102,33 @@ export type GenericOptions = {
   fetch?: typeof fetch;
 };
 
+export type ProviderErrorKind = 'auth' | 'rate' | 'network' | 'overloaded' | 'other';
+
 export class ProviderError extends Error {
   constructor(
-    public kind: 'auth' | 'rate' | 'network' | 'overloaded' | 'other',
+    public kind: ProviderErrorKind,
     msg?: string,
+    /** Reply text that arrived before the error ('' when none did). */
+    public partial = '',
   ) {
     super(msg ?? kind);
   }
 }
 
+export type StreamResult = {
+  text: string;
+  aborted: boolean;
+  /** The provider stopped at its length limit (finish_reason "length"): the reply is cut off. */
+  cut: boolean;
+};
+
 /**
  * One streamed Chat Completions reply. Calls onText with the text so far; returns the full
- * text, or what arrived before an abort.
+ * text, or what arrived before an abort. An error event inside the stream (some providers send
+ * `data: {"error": …}` after HTTP 200) or a broken connection throws a ProviderError that carries
+ * the text that arrived before it.
  */
-export async function streamChat(messages: ChatMsg[], o: GenericOptions, onText: (t: string) => void): Promise<{ text: string; aborted: boolean }> {
+export async function streamChat(messages: ChatMsg[], o: GenericOptions, onText: (t: string) => void): Promise<StreamResult> {
   const f = o.fetch ?? fetch;
   let res: Response;
   try {
@@ -116,27 +139,43 @@ export async function streamChat(messages: ChatMsg[], o: GenericOptions, onText:
       signal: o.signal,
     });
   } catch (e) {
-    if (o.signal?.aborted) return { text: '', aborted: true };
+    if (o.signal?.aborted) return { text: '', aborted: true, cut: false };
     throw new ProviderError('network', e instanceof Error ? e.message : String(e));
   }
   if (!res.ok) {
     let detail = '';
     try {
-      detail = (await res.text()).slice(0, 200);
+      detail = await res.text();
     } catch {
       // ignore
     }
+    // Out of credit (OpenAI sends insufficient_quota with HTTP 429): show the provider's own message, not "wait and try again".
+    // A bad key (401/403) still wins over a billing-looking body.
+    const body = bareError(detail, `HTTP ${res.status}`);
+    if (body?.billing && res.status !== 401 && res.status !== 403) throw new ProviderError('other', body.msg);
     const kind = res.status === 401 || res.status === 403 ? 'auth' : res.status === 429 ? 'rate' : res.status >= 500 ? 'overloaded' : 'other';
-    throw new ProviderError(kind, `HTTP ${res.status} ${detail}`);
+    throw new ProviderError(kind, `HTTP ${res.status} ${detail.slice(0, 200)}`);
   }
   let text = '';
+  let cut = false;
+  const take = (line: string) => {
+    const ev = sseLine(line);
+    if (ev.error) throw new ProviderError(ev.error.kind, ev.error.msg, text);
+    if (ev.finish === 'length') cut = true;
+    if (ev.text) {
+      text += ev.text;
+      onText(text);
+    }
+  };
   const reader = res.body?.getReader();
   if (!reader) {
     // No streaming body: read it whole (some providers ignore stream: true on errors).
     const raw = await res.text();
-    text = parseSse(raw).text;
+    const whole = bareError(raw);
+    if (whole) throw new ProviderError(whole.kind, whole.msg);
+    raw.split('\n').forEach(take);
     onText(text);
-    return { text, aborted: false };
+    return { text, aborted: false, cut };
   }
   const dec = new TextDecoder();
   let buf = '';
@@ -147,40 +186,84 @@ export async function streamChat(messages: ChatMsg[], o: GenericOptions, onText:
       buf += dec.decode(value, { stream: true });
       const lines = buf.split('\n');
       buf = lines.pop() ?? '';
-      for (const line of lines) {
-        const piece = sseLine(line);
-        if (piece) {
-          text += piece;
-          onText(text);
-        }
-      }
+      lines.forEach(take);
     }
-    const last = sseLine(buf);
-    if (last) {
-      text += last;
-      onText(text);
-    }
+    take(buf);
   } catch (e) {
-    if (o.signal?.aborted) return { text, aborted: true };
-    throw new ProviderError('network', e instanceof Error ? e.message : String(e));
+    if (e instanceof ProviderError) {
+      reader.cancel().catch(() => {});
+      throw e;
+    }
+    if (o.signal?.aborted) return { text, aborted: true, cut };
+    throw new ProviderError('network', e instanceof Error ? e.message : String(e), text);
   }
-  return { text, aborted: false };
+  return { text, aborted: false, cut };
 }
 
-/** Text in one SSE "data:" line of a Chat Completions stream ('' for anything else). */
-function sseLine(line: string): string {
-  const l = line.trim();
-  if (!l.startsWith('data:')) return '';
-  const data = l.slice(5).trim();
-  if (!data || data === '[DONE]') return '';
+type StreamError = { kind: ProviderErrorKind; msg: string; billing?: boolean };
+
+/**
+ * Out of credit or over a spending limit: waiting will not help, so these go to 'other' and the
+ * provider's own message is shown. OpenAI insufficient_quota / billing_hard_limit_reached,
+ * Anthropic "credit balance is too low", OpenRouter / DeepSeek "insufficient credits / balance".
+ * Gemini RESOURCE_EXHAUSTED stays 'rate': it is sent for per-minute limits too.
+ */
+const BILLING_TAG = /insufficient_quota|billing|credit|insufficient_balance|payment_required/;
+const BILLING_MSG = /credit balance is too low|insufficient (credits|balance|funds)/i;
+
+/** Kind of an error object a provider sends inside a stream or as a bare JSON body. */
+function streamError(err: unknown, fallback = 'stream error'): StreamError {
+  const e = (typeof err === 'object' && err ? err : { message: String(err) }) as { message?: unknown; type?: unknown; code?: unknown; status?: unknown };
+  const msg = typeof e.message === 'string' && e.message ? e.message.slice(0, 200) : fallback;
+  const tag = `${String(e.type ?? '')} ${String(e.code ?? '')} ${String(e.status ?? '')}`.toLowerCase();
+  const n = Number(e.code ?? e.status);
+  const auth = n === 401 || n === 403 || /auth|api_key|permission|unauthenticated/.test(tag);
+  const billing = !auth && (BILLING_TAG.test(tag) || BILLING_MSG.test(msg));
+  const kind: ProviderErrorKind = auth
+    ? 'auth'
+    : billing
+      ? 'other'
+      : n === 429 || /rate|quota|resource_exhausted/.test(tag)
+        ? 'rate'
+        : n >= 500 || /overload|server_error|unavailable|internal/.test(tag)
+          ? 'overloaded'
+          : 'other';
+  return billing ? { kind, msg, billing } : { kind, msg };
+}
+
+/** A whole body that is just `{"error": …}` (no "data:" lines). */
+function bareError(raw: string, fallback?: string): StreamError | null {
+  const t = raw.trim();
+  if (!t.startsWith('{')) return null;
   try {
-    const j = JSON.parse(data) as { choices?: { delta?: { content?: string | null }; message?: { content?: string | null } }[] };
-    return j.choices?.[0]?.delta?.content ?? j.choices?.[0]?.message?.content ?? '';
+    const j = JSON.parse(t) as { error?: unknown };
+    return j.error ? streamError(j.error, fallback) : null;
   } catch {
-    return '';
+    return null;
+  }
+}
+
+type SseEvent = { text: string; finish?: string; error?: StreamError };
+
+/** Text, finish reason and error in one SSE "data:" line of a Chat Completions stream. */
+function sseLine(line: string): SseEvent {
+  const l = line.trim();
+  if (!l.startsWith('data:')) return { text: '' };
+  const data = l.slice(5).trim();
+  if (!data || data === '[DONE]') return { text: '' };
+  try {
+    const j = JSON.parse(data) as {
+      error?: unknown;
+      choices?: { delta?: { content?: string | null }; message?: { content?: string | null }; finish_reason?: string | null }[];
+    };
+    if (j.error) return { text: '', error: streamError(j.error) };
+    const c = j.choices?.[0];
+    return { text: c?.delta?.content ?? c?.message?.content ?? '', finish: c?.finish_reason ?? undefined };
+  } catch {
+    return { text: '' };
   }
 }
 
 export function parseSse(raw: string): { text: string } {
-  return { text: raw.split('\n').map(sseLine).join('') };
+  return { text: raw.split('\n').map((l) => sseLine(l).text).join('') };
 }

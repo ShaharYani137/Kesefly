@@ -177,7 +177,13 @@ export function ClaudeChat({ onOffline }: { onOffline: () => void }) {
             showLive(text, t);
           },
         );
-        const reply = out.aborted ? `${out.text}\n${s.ai.stopped}`.trim() : out.text;
+        if (!out.aborted && !out.text.trim()) {
+          // Nothing came back: keep the question in the input instead of saving an empty reply.
+          setError(s.ai.errors.empty);
+          setDraft(text);
+          return;
+        }
+        const reply = out.aborted ? `${out.text}\n${s.ai.stopped}`.trim() : out.cut ? `${out.text}\n${s.ai.cutOff}`.trim() : out.text;
         ai.saveChat({ id, title: chat?.title ?? text.slice(0, 60), messages: [...history, { role: 'user', content: text }, { role: 'assistant', content: reply || '…' }], updatedAt: Date.now() });
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
         return;
@@ -218,7 +224,12 @@ export function ClaudeChat({ onOffline }: { onOffline: () => void }) {
     } catch (e) {
       const k = e instanceof ProviderError ? e.kind : errorKind(e);
       setError(k === 'other' ? fill(s.ai.errors.other, { msg: e instanceof Error ? e.message.slice(0, 160) : String(e) }) : s.ai.errors[k]);
-      setDraft(text);
+      if (e instanceof ProviderError && e.partial.trim()) {
+        // Part of the reply arrived before the error: keep it, marked as cut off.
+        ai.saveChat({ id, title: chat?.title ?? text.slice(0, 60), messages: [...history, { role: 'user', content: text }, { role: 'assistant', content: `${e.partial}\n${s.ai.cutOff}`.trim() }], updatedAt: Date.now() });
+      } else {
+        setDraft(text);
+      }
     } finally {
       if (flushTimer.current) clearTimeout(flushTimer.current);
       flushTimer.current = null;
