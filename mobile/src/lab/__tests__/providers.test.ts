@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { chatModels, guessProviders, listModels, PROVIDERS, ProviderError, streamChat } from '@/engine/ai-providers';
+import { chatModels, guessProviders, LIST_MODELS_TIMEOUT_MS, listModels, PROVIDERS, ProviderError, streamChat } from '@/engine/ai-providers';
 
 const sseBody = (parts: string[]) => parts.map((p) => `data: ${JSON.stringify({ choices: [{ delta: { content: p } }] })}\n\n`).join('') + 'data: [DONE]\n\n';
+const sse = (events: unknown[]) => events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('');
+const answer = (body: string) => (async () => new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } })) as unknown as typeof fetch;
+const opts = (f: typeof fetch) => ({ baseUrl: 'https://a/v1', apiKey: 'k', model: 'm', fetch: f });
 
 describe('AI providers: any company', () => {
   it('guesses the company from the key', () => {
@@ -48,7 +51,7 @@ describe('AI providers: any company', () => {
       { baseUrl: 'https://api.x.ai/v1/', apiKey: 'xai-k', model: 'grok-4', fetch: f },
       (t) => seen.push(t),
     );
-    expect(r).toEqual({ text: 'Hello שלום', aborted: false });
+    expect(r).toEqual({ text: 'Hello שלום', aborted: false, cut: false });
     expect(seen[seen.length - 1]).toBe('Hello שלום');
     expect(sent!.url).toBe('https://api.x.ai/v1/chat/completions');
     expect(sent!.auth).toBe('Bearer xai-k');
@@ -61,5 +64,166 @@ describe('AI providers: any company', () => {
     await expect(streamChat([], { baseUrl: 'https://a/v1', apiKey: 'k', model: 'm', fetch: f429 }, () => {})).rejects.toMatchObject({ kind: 'rate' });
     const f401 = (async () => new Response('no', { status: 401 })) as unknown as typeof fetch;
     await expect(streamChat([], { baseUrl: 'https://a/v1', apiKey: 'k', model: 'm', fetch: f401 }, () => {})).rejects.toBeInstanceOf(ProviderError);
+  });
+
+  it('throws on an error event after HTTP 200, with no text', async () => {
+    const f = answer(sse([{ error: { message: 'You exceeded your current quota', type: 'insufficient_quota', code: 'insufficient_quota' } }]));
+    const err = await streamChat([], opts(f), () => {}).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ProviderError);
+    expect(err).toMatchObject({ kind: 'rate', partial: '', message: 'You exceeded your current quota' });
+  });
+
+  it('throws on an error event mid-reply and carries the partial text', async () => {
+    const f = answer(sse([{ choices: [{ delta: { content: 'Half ' } }] }, { choices: [{ delta: { content: 'an answer' } }] }, { error: { message: 'Overloaded', code: 503 } }]) + 'data: [DONE]\n\n');
+    const seen: string[] = [];
+    const err = await streamChat([], opts(f), (t) => seen.push(t)).catch((e: unknown) => e);
+    expect(err).toMatchObject({ kind: 'overloaded', partial: 'Half an answer' });
+    expect(seen[seen.length - 1]).toBe('Half an answer');
+  });
+
+  it('maps error event kinds', async () => {
+    const kind = async (error: unknown) => ((await streamChat([], opts(answer(sse([{ error }]))), () => {}).catch((e: unknown) => e)) as ProviderError).kind;
+    expect(await kind({ message: 'bad key', code: 'invalid_api_key' })).toBe('auth');
+    expect(await kind({ message: 'slow', code: 429 })).toBe('rate');
+    expect(await kind({ message: 'down', status: 'UNAVAILABLE' })).toBe('overloaded');
+    expect(await kind({ message: 'odd' })).toBe('other');
+    expect(await kind('plain string')).toBe('other');
+  });
+
+  it('marks a reply stopped at the length limit as cut', async () => {
+    const f = answer(sse([{ choices: [{ delta: { content: 'Long answer' } }] }, { choices: [{ delta: {}, finish_reason: 'length' }] }]) + 'data: [DONE]\n\n');
+    expect(await streamChat([], opts(f), () => {})).toEqual({ text: 'Long answer', aborted: false, cut: true });
+    const done = answer(sse([{ choices: [{ delta: { content: 'Done' } }] }, { choices: [{ delta: {}, finish_reason: 'stop' }] }]) + 'data: [DONE]\n\n');
+    expect(await streamChat([], opts(done), () => {})).toEqual({ text: 'Done', aborted: false, cut: false });
+  });
+
+  it('keeps the partial text when the connection breaks mid-reply', async () => {
+    const enc = new TextEncoder();
+    const f = (async () => {
+      let sent = false;
+      const body = new ReadableStream<Uint8Array>({
+        pull(c) {
+          if (!sent) {
+            sent = true;
+            c.enqueue(enc.encode(sse([{ choices: [{ delta: { content: 'So far' } }] }])));
+          } else c.error(new TypeError('connection lost'));
+        },
+      });
+      return new Response(body, { status: 200 });
+    }) as unknown as typeof fetch;
+    await expect(streamChat([], opts(f), () => {})).rejects.toMatchObject({ kind: 'network', partial: 'So far' });
+  });
+
+  it('gives up listing models after the timeout', async () => {
+    vi.useFakeTimers();
+    try {
+      let signal: AbortSignal | undefined;
+      const hang = ((_url: string, init: RequestInit) =>
+        new Promise<Response>((_, reject) => {
+          signal = init.signal ?? undefined;
+          signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+        })) as unknown as typeof fetch;
+      const p = listModels('https://api.openai.com/v1', 'k', [], hang);
+      vi.advanceTimersByTime(LIST_MODELS_TIMEOUT_MS - 1);
+      expect(signal?.aborted).toBe(false);
+      vi.advanceTimersByTime(1);
+      expect(signal?.aborted).toBe(true);
+      expect(await p).toEqual({ status: 'network' });
+      expect(LIST_MODELS_TIMEOUT_MS).toBe(15_000);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // P-122 QA: edge cases around Stop, empty replies, bodies that do not stream, and the key-check timer.
+  it('returns an empty, not-aborted result when the provider sends only [DONE]', async () => {
+    const seen: string[] = [];
+    expect(await streamChat([], opts(answer('data: [DONE]\n\n')), (t) => seen.push(t))).toEqual({ text: '', aborted: false, cut: false });
+    expect(seen).toEqual([]);
+  });
+
+  it('does not treat "error": null in a normal chunk as an error', async () => {
+    const f = answer(sse([{ error: null, choices: [{ delta: { content: 'Fine' } }] }]) + 'data: [DONE]\n\n');
+    expect(await streamChat([], opts(f), () => {})).toEqual({ text: 'Fine', aborted: false, cut: false });
+  });
+
+  it('returns aborted with the partial text, without throwing, when the user presses Stop mid-reply', async () => {
+    const enc = new TextEncoder();
+    const ctl = new AbortController();
+    const f = (async () => {
+      let sent = false;
+      const body = new ReadableStream<Uint8Array>({
+        pull(c) {
+          if (!sent) {
+            sent = true;
+            c.enqueue(enc.encode(sse([{ choices: [{ delta: { content: 'Part' } }] }])));
+            return;
+          }
+          return new Promise<void>((resolve) => {
+            ctl.signal.addEventListener('abort', () => {
+              c.error(new DOMException('aborted', 'AbortError'));
+              resolve();
+            });
+          });
+        },
+      });
+      return new Response(body, { status: 200 });
+    }) as unknown as typeof fetch;
+    const r = streamChat([], { ...opts(f), signal: ctl.signal }, () => {
+      ctl.abort();
+    });
+    expect(await r).toEqual({ text: 'Part', aborted: true, cut: false });
+  });
+
+  it('returns aborted with no text when Stop comes before the response', async () => {
+    const ctl = new AbortController();
+    const f = ((_u: string, init: RequestInit) =>
+      new Promise<Response>((_, reject) => init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))))) as unknown as typeof fetch;
+    const r = streamChat([], { ...opts(f), signal: ctl.signal }, () => {});
+    ctl.abort();
+    expect(await r).toEqual({ text: '', aborted: true, cut: false });
+  });
+
+  it('handles error events and the length limit when the body does not stream', async () => {
+    const whole = (raw: string) => (async () => ({ ok: true, status: 200, body: null, text: async () => raw })) as unknown as typeof fetch;
+    const bare = await streamChat([], opts(whole(JSON.stringify({ error: { message: 'bad key', code: 401 } }))), () => {}).catch((e: unknown) => e);
+    expect(bare).toMatchObject({ kind: 'auth', partial: '', message: 'bad key' });
+    const mid = await streamChat([], opts(whole(sse([{ choices: [{ delta: { content: 'Hi' } }] }, { error: { message: 'x', code: 500 } }]))), () => {}).catch((e: unknown) => e);
+    expect(mid).toMatchObject({ kind: 'overloaded', partial: 'Hi' });
+    const cut = whole(sse([{ choices: [{ delta: { content: 'Long' }, finish_reason: 'length' }] }]) + 'data: [DONE]\n\n');
+    expect(await streamChat([], opts(cut), () => {})).toEqual({ text: 'Long', aborted: false, cut: true });
+  });
+
+  it('always clears the key-check timer', async () => {
+    const realSet = globalThis.setTimeout;
+    const realClear = globalThis.clearTimeout;
+    const live = new Set<unknown>();
+    globalThis.setTimeout = ((fn: () => void, ms?: number) => {
+      const h = realSet(fn, ms);
+      live.add(h);
+      return h;
+    }) as typeof setTimeout;
+    globalThis.clearTimeout = ((h: Parameters<typeof clearTimeout>[0]) => {
+      live.delete(h);
+      realClear(h);
+    }) as typeof clearTimeout;
+    try {
+      const ok = (async () => new Response(JSON.stringify({ data: [{ id: 'gpt-4o' }] }), { status: 200 })) as unknown as typeof fetch;
+      const bad = (async () => new Response('no', { status: 401 })) as unknown as typeof fetch;
+      const down = (async () => new Response('no', { status: 500 })) as unknown as typeof fetch;
+      const junk = (async () => new Response('not json', { status: 200 })) as unknown as typeof fetch;
+      const boom = (async () => {
+        throw new TypeError('offline');
+      }) as unknown as typeof fetch;
+      expect((await listModels('https://a/v1', 'k', [], ok)).status).toBe('ok');
+      expect(await listModels('https://a/v1', 'k', [], bad)).toEqual({ status: 'bad' });
+      expect(await listModels('https://a/v1', 'k', [], down)).toEqual({ status: 'network' });
+      expect(await listModels('https://a/v1', 'k', [], junk)).toEqual({ status: 'ok', models: [] });
+      expect(await listModels('https://a/v1', 'k', [], boom)).toEqual({ status: 'network' });
+      expect(live.size).toBe(0);
+    } finally {
+      globalThis.setTimeout = realSet;
+      globalThis.clearTimeout = realClear;
+    }
   });
 });
