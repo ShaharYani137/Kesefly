@@ -18,6 +18,10 @@
  * running check, and a check in another runtime skips while the seen-record's `runningSince`
  * is under 2 minutes old. Otherwise two checks could post the same story or move twice, and
  * the later write would drop the seen ids of the other.
+ *
+ * Each story or move is saved as seen right after its notification is posted, and one check
+ * stops after RUN_DEADLINE_MS (P-121), so a run that is killed or runs out of time does not
+ * post the same alert again on the next run.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as BackgroundTask from 'expo-background-task';
@@ -31,7 +35,7 @@ import { STRINGS } from '@/i18n/strings';
 import { bidi, ltr } from '@/ui/bidi';
 
 import { DEFAULT_PREFS, type Prefs, STORAGE_KEY } from './app-store';
-import { isLocked, singleFlight } from './event-lock';
+import { deadline, DeadlineError, isLocked, singleFlight } from './event-lock';
 import { moveToAlert, pruneMoveKeys } from './move-alert-keys';
 import { channelId, contentSound, DEFAULT_SOUNDS, ensureSoundChannel, type NotifType, type SoundId } from './sounds';
 
@@ -142,13 +146,21 @@ async function runCheck(): Promise<number> {
   if (isLocked(seen.runningSince, stamp)) return 0;
   await writeSeen({ ...seen, runningSince: stamp });
   let done = false;
+  let sent = 0;
+  // Overall time limit (P-121, design decision, see event-lock.ts): slow fetches stop the run.
+  const run = deadline();
+  // Ids posted in this run. Each one is saved right after its notification (P-121), so a run
+  // killed or timed out later does not post the same story or move again.
+  const posted: string[] = [];
+  const moves = pruneMoveKeys(seen.moves, Date.now());
+  const markSeen = () => writeSeen({ ids: [...posted, ...seen.ids].slice(0, 400), lastCheck: seen.lastCheck, moves, runningSince: stamp });
   try {
     // First run: only look back 2 hours, so turning alerts on does not replay yesterday's news.
     const since = seen.lastCheck || Date.now() - 2 * 3600_000;
     const sounds = { ...DEFAULT_SOUNDS, ...prefs.sounds };
     await ensureEventsChannel(lang, sounds);
 
-    const events = await getEvents({ symbols, lang, force: true });
+    const events = await run.race(getEvents({ symbols, lang, force: true }));
     // Stories in the app language rank a little higher, so a Hebrew user gets Hebrew sources first.
     const rank = (e: MarketEvent) => e.score + (e.lang === lang ? 8 : 0);
     const fresh = events
@@ -156,24 +168,26 @@ async function runCheck(): Promise<number> {
       .sort((a, b) => rank(b) - rank(a))
       .slice(0, MAX_PER_RUN);
 
-    let sent = 0;
     for (const e of fresh) {
+      run.check();
       await Notifications.scheduleNotificationAsync({
         content: { ...eventContent(e, lang), data: { url: '/events', link: e.link }, sound: contentSound(sounds.events) },
         trigger: { channelId: channelId('events', sounds.events) } as Notifications.NotificationTriggerInput,
       });
       sent++;
+      posted.push(e.id);
+      await markSeen();
     }
 
     // Big moves in the user's own holdings, once per symbol per exchange trading day.
-    const moves = pruneMoveKeys(seen.moves, Date.now());
     if (held.length && sent < MAX_PER_RUN) {
-      const quotes = await getQuotes(held, true);
+      const quotes = await run.race(getQuotes(held, true));
       for (const sym of held) {
         if (sent >= MAX_PER_RUN) break;
         const q = quotes[sym];
         const key = moveToAlert(sym, q, prefs.moveThreshold, moves, Date.now());
         if (!q || !key) continue;
+        run.check();
         const pct = `${q.changePct > 0 ? '+' : ''}${(q.changePct * 100).toFixed(1)}%`;
         await Notifications.scheduleNotificationAsync({
           content: {
@@ -186,14 +200,21 @@ async function runCheck(): Promise<number> {
         });
         moves.push(key);
         sent++;
+        await markSeen();
       }
     }
 
-    const ids = [...fresh.map((e) => e.id), ...seen.ids].slice(0, 400);
+    const ids = [...posted, ...seen.ids].slice(0, 400);
     // Saved without runningSince, which releases the lock.
     await writeSeen({ ids, lastCheck: Date.now(), moves });
     done = true;
     return sent;
+  } catch (err) {
+    // Out of time: what was posted is already saved; `finally` releases the lock and the
+    // last-check time stays, so the next run looks at the same stories again (seen ids skip
+    // the ones posted here).
+    if (err instanceof DeadlineError) return sent;
+    throw err;
   } finally {
     if (!done) await releaseLock(stamp);
   }

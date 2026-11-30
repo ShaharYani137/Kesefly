@@ -1,10 +1,11 @@
 /**
  * Event-alert checks never overlap (P-092): state/event-lock.ts and its use in
  * state/event-alerts.ts, with in-memory AsyncStorage and mocked notifications / news / quotes.
+ * P-121: each alert is saved as seen right after posting, and a check stops at RUN_DEADLINE_MS.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { isLocked, LOCK_STALE_MS, singleFlight } from '@/state/event-lock';
+import { deadline, DeadlineError, isLocked, LOCK_STALE_MS, RUN_DEADLINE_MS, singleFlight } from '@/state/event-lock';
 
 const m = vi.hoisted(() => ({
   store: new Map<string, string>(),
@@ -310,5 +311,135 @@ describe('checkEvents lock (P-092 QA)', () => {
     const { checkEvents } = await import('@/state/event-alerts');
     await expect(checkEvents()).rejects.toThrow('network');
     expect(seen()?.runningSince).toBe(other);
+  });
+});
+
+/** Lets pending promise callbacks run (works with fake timers, unlike vi.waitFor). */
+async function flush() {
+  for (let i = 0; i < 50; i++) await Promise.resolve();
+}
+
+describe('deadline (P-121)', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('is 20 s and well under the lock stale time', () => {
+    expect(RUN_DEADLINE_MS).toBe(20_000);
+    expect(RUN_DEADLINE_MS).toBeLessThan(LOCK_STALE_MS);
+  });
+
+  it('passes a result through before the time is up', async () => {
+    const run = deadline(1000);
+    expect(run.passed()).toBe(false);
+    expect(() => run.check()).not.toThrow();
+    expect(await run.race(Promise.resolve(5))).toBe(5);
+    await expect(run.race(Promise.reject(new Error('net')))).rejects.toThrow('net');
+  });
+
+  it('rejects with DeadlineError once the time is up, and check() throws', async () => {
+    vi.useFakeTimers();
+    const run = deadline(1000);
+    const slow = run.race(new Promise(() => {}));
+    vi.advanceTimersByTime(1000);
+    await expect(slow).rejects.toBeInstanceOf(DeadlineError);
+    expect(run.passed()).toBe(true);
+    expect(() => run.check()).toThrow(DeadlineError);
+    // A race started after the time is up rejects at once, and a late rejection is not unhandled.
+    await expect(run.race(Promise.reject(new Error('late')))).rejects.toBeInstanceOf(DeadlineError);
+  });
+});
+
+describe('checkEvents saves each alert right after posting (P-121)', () => {
+  const quote = (changePct: number) => ({ time: Date.now() - 60_000, exchange: 'NasdaqGS', changePct });
+  const setState = (extra: Record<string, unknown>) =>
+    m.store.set(STATE, JSON.stringify({ lang: 'en', eventAlerts: true, holdings: [], prefs: { quietHours: false }, ...extra }));
+
+  beforeEach(() => {
+    m.store.clear();
+    setState({});
+    m.getEvents.mockReset().mockResolvedValue([story('a'), story('b')]);
+    m.getQuotes.mockReset().mockResolvedValue({});
+    m.notify.mockReset().mockResolvedValue('id');
+    m.tasks.clear();
+    vi.resetModules();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('a story posted before the run dies is not posted again', async () => {
+    m.notify.mockResolvedValueOnce('id').mockRejectedValueOnce(new Error('killed'));
+    const { checkEvents } = await import('@/state/event-alerts');
+    await expect(checkEvents()).rejects.toThrow('killed');
+    // Story a was saved before the second notification was tried.
+    expect(seen()).toMatchObject({ ids: ['a'] });
+    expect(seen()?.runningSince).toBeUndefined();
+
+    m.notify.mockClear();
+    expect(await checkEvents()).toBe(1);
+    expect(m.notify).toHaveBeenCalledTimes(1);
+    expect(m.notify.mock.calls[0][0].content.data.link).toBe('https://example.com/b');
+    expect(seen()?.ids).toEqual(['b', 'a']);
+  });
+
+  it('keeps the lock in each intermediate save, and the final record has the same fields as before', async () => {
+    const records: Record<string, unknown>[] = [];
+    m.notify.mockImplementation(async () => void records.push({ ...seen() }));
+    const { checkEvents } = await import('@/state/event-alerts');
+    expect(await checkEvents()).toBe(2);
+    // At the 2nd post, story a is already saved and the lock is still held.
+    expect(records[1]).toMatchObject({ ids: ['a'], runningSince: expect.any(Number) });
+    expect(seen()?.ids).toEqual(['a', 'b']);
+    expect(Object.keys(seen() ?? {}).sort()).toEqual(['ids', 'lastCheck', 'moves']);
+  });
+
+  it('a big move posted before the run dies is not posted again', async () => {
+    setState({ holdings: [{ symbol: 'AAPL' }, { symbol: 'MSFT' }] });
+    m.getEvents.mockResolvedValue([]);
+    m.getQuotes.mockResolvedValue({ AAPL: quote(0.05), MSFT: quote(-0.06) });
+    m.notify.mockResolvedValueOnce('id').mockRejectedValueOnce(new Error('killed'));
+    const { checkEvents } = await import('@/state/event-alerts');
+    await expect(checkEvents()).rejects.toThrow('killed');
+    expect(seen()?.moves?.[0]).toMatch(/^AAPL\|/);
+    expect(seen()?.moves).toHaveLength(1);
+
+    m.notify.mockClear();
+    expect(await checkEvents()).toBe(1);
+    expect(m.notify.mock.calls[0][0].content.data.url).toBe('/stock/MSFT');
+  });
+
+  it('slow quotes: the run stops at the deadline, keeps the posted stories and releases the lock', async () => {
+    vi.useFakeTimers();
+    setState({ holdings: [{ symbol: 'AAPL' }] });
+    m.store.set(SEEN, JSON.stringify({ ids: ['old'], lastCheck: Date.now() - 60_000, moves: [] }));
+    m.getQuotes.mockReturnValueOnce(new Promise(() => {}));
+    const { checkEvents } = await import('@/state/event-alerts');
+    const p = checkEvents();
+    for (let i = 0; i < 20 && !m.getQuotes.mock.calls.length; i++) await flush();
+    expect(m.getQuotes).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(RUN_DEADLINE_MS);
+    expect(await p).toBe(2);
+    const rec = seen()!;
+    expect(rec.ids).toEqual(['a', 'b', 'old']);
+    expect(rec.runningSince).toBeUndefined();
+    vi.useRealTimers();
+
+    // Next run: the stories are not posted again; the move is.
+    m.getQuotes.mockResolvedValue({ AAPL: quote(0.05) });
+    m.notify.mockClear();
+    expect(await checkEvents()).toBe(1);
+    expect(m.notify.mock.calls[0][0].content.data.url).toBe('/stock/AAPL');
+  });
+
+  it('slow news: the background task ends at the deadline with Success and no lock left', async () => {
+    vi.useFakeTimers();
+    const before = { ids: ['old'], lastCheck: 5, moves: [] };
+    m.store.set(SEEN, JSON.stringify(before));
+    m.getEvents.mockReturnValueOnce(new Promise(() => {}));
+    const { EVENTS_TASK } = await import('@/state/event-alerts');
+    const p = m.tasks.get(EVENTS_TASK)!();
+    for (let i = 0; i < 20 && !m.getEvents.mock.calls.length; i++) await flush();
+    expect(m.getEvents).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(RUN_DEADLINE_MS);
+    expect(await p).toBe(1);
+    expect(m.notify).not.toHaveBeenCalled();
+    expect(seen()).toEqual(before);
   });
 });
