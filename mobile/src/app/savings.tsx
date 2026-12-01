@@ -152,6 +152,11 @@ function AccountCard({ a, years: y, onEdit }: { a: SavingsAccount; years: number
       <Txt variant="footnote" color="textSecondary">
         {fill(s.savings.projected, { years: y, v: formatMoney(c.projected, a.currency, lang, true) })}
       </Txt>
+      {a.kind === 'pension' ? (
+        <Txt variant="footnote" color="textSecondary">
+          {s.savings.pensionPayout}
+        </Txt>
+      ) : null}
       {liquid ? (
         <Txt variant="footnote" color="positive">
           {liquid <= today ? s.savings.liquidNow : fill(s.savings.liquid, { date: liquid })}
