@@ -8,6 +8,7 @@ import { type Country, type Currency, type Lang, type Profile, type Risk } from 
 import { fill, useApp } from '@/state/app-store';
 import { Button, Card, Disclaimer, NumberField, Row, Segmented, TextField, Txt } from '@/ui/components';
 import { useKeyboardInset } from '@/ui/keyboard';
+import { type OnboardingBlocker, onboardingBlocker } from '@/ui/onboarding-gate';
 import { Metrics, useTokens } from '@/ui/theme';
 
 const STEPS = 6;
@@ -36,7 +37,14 @@ export default function Onboarding() {
     else setStep(step - 1);
   };
 
-  const canNext = step === 2 ? d.monthlyIncome > 0 : step === 4 ? d.goalAmount > 0 && d.goalYears > 0 : true;
+  const blocker = onboardingBlocker(step, d);
+  const canNext = blocker === null;
+  const BLOCKER_TEXT: Record<Exclude<OnboardingBlocker, null>, string> = {
+    income: s.onboarding.needIncome,
+    goalAmount: s.onboarding.needGoalAmount,
+    goalYears: s.onboarding.needGoalYears,
+    goal: s.onboarding.needGoal,
+  };
 
   let body: React.ReactNode;
   switch (step) {
@@ -112,9 +120,12 @@ export default function Onboarding() {
             prefix={sym}
             value={d.monthlyInvest}
             onChange={(monthlyInvest) => set({ monthlyInvest })}
-            hint={fill(s.fields.monthlyInvestHint, {
-              free: formatMoney(free, d.currency, lang),
-            })}
+            hint={
+              free < 0
+                ? fill(s.fields.monthlyOverspendHint, { over: formatMoney(-free, d.currency, lang) })
+                : fill(s.fields.monthlyInvestHint, { free: formatMoney(free, d.currency, lang) })
+            }
+            hintTone={free < 0 ? 'warning' : 'default'}
           />
         </>
       );
@@ -218,6 +229,14 @@ export default function Onboarding() {
         <ScrollView contentContainerStyle={{ padding: Metrics.margin, gap: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           {body}
         </ScrollView>
+        {blocker ? (
+          // Says why Next is disabled; sits before the button so screen readers reach it first.
+          <View style={{ paddingHorizontal: Metrics.margin, paddingTop: 8 }}>
+            <Txt variant="footnote" color="textSecondary" accessibilityLiveRegion="polite">
+              {BLOCKER_TEXT[blocker]}
+            </Txt>
+          </View>
+        ) : null}
         <Row style={{ padding: Metrics.margin }}>
           {step > (editing ? 1 : 0) || editing ? (
             <View style={{ flex: 1 }}>
