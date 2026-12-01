@@ -462,7 +462,7 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 5. **Still open, recommendations unchanged:** P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024 (off; also decide iOS backups); P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
 
 **Done (awaiting your merge)**
-- P-142 + P-145: the Claude key check stops after 15 s instead of ~3 min, "busy" is no longer shown as a network error, and the key field stops offering saved passwords. [#33](https://github.com/ShaharYani137/Kesefly/pull/33), stacked on #5. qa-tester PASS, security-guardian PASS. PR checks are the first typecheck. Needs an iPhone check that passwords are no longer offered.
+- P-142 + P-145: the Claude key check stops after 15 s instead of ~3 min, "busy" is no longer shown as a network error, and the key field stops offering saved passwords. [#33](https://github.com/ShaharYani137/Kesefly/pull/33), stacked on #5. qa-tester PASS, security-guardian PASS. Checks green (run 46594318692). Needs an iPhone check that passwords are no longer offered.
 - From before: #5–#32.
 
 **Security**
@@ -475,4 +475,4 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - P-151: onboarding says why Next is disabled; warns when expenses exceed income.
 - P-154: follow-up to #33, a "busy" check never replaces a working key.
 
-**Next:** confirm checks on #33; implement P-149 and P-151. Next audit: connectivity-engineer + performance-engineer.
+**Next:** implement P-149 and P-151. Next audit: connectivity-engineer + performance-engineer.
