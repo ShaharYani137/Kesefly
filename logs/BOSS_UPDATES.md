@@ -489,8 +489,8 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 5. **Still open, recommendations unchanged:** P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-039, P-048 (yes); P-024 (off; also decide iOS backups); P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
 
 **Done (awaiting your merge)**
-- P-149: savings cards say the projection is "before inflation and tax"; pension cards add that a pension fund pays mostly a monthly allowance. [#34](https://github.com/ShaharYani137/Kesefly/pull/34), stacked on #5. qa-tester PASS. Checks: see below.
-- P-151: onboarding says why Next is disabled and warns (in words and colour) when expenses exceed income. [#35](https://github.com/ShaharYani137/Kesefly/pull/35), stacked on #5. qa-tester PASS. Checks: see below.
+- P-149: savings cards say the projection is "before inflation and tax"; pension cards add that a pension fund pays mostly a monthly allowance. [#34](https://github.com/ShaharYani137/Kesefly/pull/34), stacked on #5. qa-tester PASS. Checks green (run 46706961638).
+- P-151: onboarding says why Next is disabled and warns (in words and colour) when expenses exceed income. [#35](https://github.com/ShaharYani137/Kesefly/pull/35), stacked on #5. qa-tester PASS. Checks green (run 46706966185).
 - From before: #5–#33.
 
 **Approved since last update**
