@@ -63,7 +63,7 @@ export default function AiSettings() {
   const [key, setKey] = useState('');
   const [pick, setPick] = useState<ProviderId | 'auto'>('auto');
   const [url, setUrl] = useState(ai.customUrl);
-  const [check, setCheck] = useState<'idle' | 'checking' | 'ok' | 'bad' | 'network'>('idle');
+  const [check, setCheck] = useState<'idle' | 'checking' | 'ok' | 'busy' | 'bad' | 'network'>('idle');
   const [memory, setMemory] = useState<string | null>(null);
   const [typedModel, setTypedModel] = useState('');
   const other = t.other;
@@ -86,10 +86,11 @@ export default function AiSettings() {
     for (const id of candidates) {
       if (id === 'anthropic') {
         const r = await checkKey(k);
-        if (r === 'ok') {
+        // 'busy' (429 / 529): the key was accepted, the service is overloaded right now. Save it.
+        if (r === 'ok' || r === 'busy') {
           await ai.saveKey(k);
           ai.setPrefs({ provider: 'anthropic', models: [], model: AI_MODELS.includes(ai.model as AiModel) ? ai.model : 'claude-opus-5-5' });
-          setCheck('ok');
+          setCheck(r);
           setKey('');
           return;
         }
@@ -149,7 +150,9 @@ export default function AiSettings() {
           secureTextEntry
           autoCapitalize="none"
           autoCorrect={false}
-          textContentType="password"
+          // Not "password": iOS would offer saved website passwords, which would then go to an AI company.
+          textContentType="none"
+          autoComplete="off"
           style={[type.body, field, { writingDirection: 'ltr', textAlign: 'left' }]}
         />
         <Txt variant="footnote" color="textSecondary">
@@ -179,8 +182,8 @@ export default function AiSettings() {
             <Txt variant="subhead">{t.keyChecking}</Txt>
           </Row>
         ) : check !== 'idle' ? (
-          <Txt variant="subhead" color={check === 'ok' ? 'positive' : 'danger'}>
-            {check === 'ok' ? fill(t.detected, { provider: providerName(ai.provider, other) }) : check === 'bad' ? t.keyBad : t.keyNet}
+          <Txt variant="subhead" color={check === 'ok' || check === 'busy' ? 'positive' : 'danger'}>
+            {check === 'ok' ? fill(t.detected, { provider: providerName(ai.provider, other) }) : check === 'busy' ? t.keyBusy : check === 'bad' ? t.keyBad : t.keyNet}
           </Txt>
         ) : null}
         <Button label={t.keyCheck} onPress={save} disabled={!key.trim() || check === 'checking' || (pick === 'custom' && !url.trim())} />
