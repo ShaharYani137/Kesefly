@@ -428,3 +428,10 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-12-01 09:12 | Recorded P-147…P-154; P-142/P-145 done; notes on P-001, P-024 | `logs/PROPOSALS.md` | Done |
 | 2026-12-01 09:14 | Morning Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
 | 2026-12-01 09:20 | PR #33 checks green (run 46594318692): typecheck (SDK `retrieve` signature OK), lint, vitest incl. new SDK key-check tests | PR #33 | Done |
+| 2026-12-01 19:40 | Evening Boss cycle start: no human replies/merges/comments since morning; npm registry still unreachable | repo, PRs | Done |
+| 2026-12-01 19:45 | Briefed connectivity-engineer + performance-engineer (AUDIT); product-ux IMPLEMENT P-149 and P-151 in worktrees from #5 tip | `agents/2026-12-01-pension-copy`, `agents/2026-12-01-onboarding-next` | Done |
+| 2026-12-01 19:55 | product-ux: P-149 (55c665a), P-151 (5698799, bun 4/4) | `mobile/src/i18n/money.ts`, `savings.tsx`, `onboarding.tsx`, `onboarding-gate.ts`, `components.tsx`, `strings.ts` | Done |
+| 2026-12-01 20:00 | qa-tester review P-149: PASS; P-151: PASS | both branches | Done |
+| 2026-12-01 20:02 | Pushed branches, opened PR #34 (P-149) and PR #35 (P-151) | PRs #34, #35 | Done |
+| 2026-12-01 20:05 | Recorded P-155…P-158 (all approved); P-149/P-151 done | `logs/PROPOSALS.md` | Done |
+| 2026-12-01 20:06 | Evening Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |

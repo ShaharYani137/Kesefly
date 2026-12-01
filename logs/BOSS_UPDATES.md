@@ -476,3 +476,28 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - P-154: follow-up to #33, a "busy" check never replaces a working key.
 
 **Next:** implement P-149 and P-151. Next audit: connectivity-engineer + performance-engineer.
+
+## 2026-12-01 evening
+
+**Still blocked locally:** the cloud run still cannot reach the npm registry, so typecheck, lint and full vitest run only on GitHub (PR checks). No human replies, merges or new comments since this morning. 32 agent PRs are now open, none merged since 2026-11-14.
+
+**Waiting for you**
+1. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** 30 checked fixes (#6–#35) are stacked on it. If that is too many to review, tell me which areas to pause; otherwise from tomorrow I will slow to one PR per cycle until some are merged.
+2. **P-152 + P-017: app lock** (clock change skips auto-lock; PIN lockout resets on force-quit). **Recommendation: yes.**
+3. **P-153: Face ID / fingerprint accepts a face or finger added later.** **Recommendation: yes**, with P-088/P-089.
+4. **P-150: "Export my data" leaves out sales, dividends and pension/savings.** **Recommendation: add them.**
+5. **Still open, recommendations unchanged:** P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-039, P-048 (yes); P-024 (off; also decide iOS backups); P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-149: savings cards say the projection is "before inflation and tax"; pension cards add that a pension fund pays mostly a monthly allowance. [#34](https://github.com/ShaharYani137/Kesefly/pull/34), stacked on #5. qa-tester PASS. Checks: see below.
+- P-151: onboarding says why Next is disabled and warns (in words and colour) when expenses exceed income. [#35](https://github.com/ShaharYani137/Kesefly/pull/35), stacked on #5. qa-tester PASS. Checks: see below.
+- From before: #5–#33.
+
+**Approved since last update**
+- P-155: iOS widget stops going blank after 3 days without opening the app.
+- P-156: iOS widget no longer shows old prices / Friday's change as today's under a fresh "Updated" time.
+- P-157: ship only the 4 Rubik font weights used (est. 1.3–2.2 MB smaller).
+- P-158: Lab candle chart draws 4 paths instead of 234 nodes; smoother pinch.
+
+**Next:** implement P-154 and P-157. Next audit: security-guardian + ios-specialist.
+

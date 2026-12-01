@@ -469,3 +469,11 @@ One section per working session. Newest at bottom.
 - **Work done:** no human replies, comments or merges since 2026-11-30 evening (29 agent PRs open). P-142 + P-145 (same screen, tiny) → PR #33 (on #5). qa-tester PASS (bun tests; tsc/vitest/lint only in PR checks), security-guardian PASS. Audits gave P-147…P-153; review follow-up P-154. Notes added to P-001 (username reuse) and P-024 (iOS backups).
 - **Decisions:** approved P-147, P-148, P-149, P-151, P-154. needs-human: P-150 (export), P-152 (clock skips auto-lock), P-153 (new face/finger skips PIN).
 - **Next steps:** confirm checks on #33; implement P-149 and P-151 (copy-only); next audit connectivity-engineer + performance-engineer.
+
+## Session 29 — 2026-12-01 (branch `agents/boss-log`, scheduled Boss evening cycle)
+
+- **Goal:** evening Boss cycle: check changes, audit connectivity-engineer + performance-engineer, decide, implement P-149 and P-151, log.
+- **Work done:** no human replies, comments or merges since the morning (30 agent PRs open before this cycle). P-149 → PR #34, P-151 → PR #35 (both on #5). qa-tester PASS on both (tsc/vitest/lint only in PR checks). Audits gave P-155…P-158.
+- **Decisions:** approved P-155, P-156, P-157, P-158 (none in the human gate). Will slow to one PR per cycle from tomorrow if nothing gets merged.
+- **Next steps:** confirm checks on #34/#35; implement P-154 and P-157; next audit security-guardian + ios-specialist.
+
