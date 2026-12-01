@@ -150,7 +150,9 @@ export default function AiSettings() {
           secureTextEntry
           autoCapitalize="none"
           autoCorrect={false}
-          textContentType="password"
+          // Not "password": iOS would offer saved website passwords, which would then go to an AI company.
+          textContentType="none"
+          autoComplete="off"
           style={[type.body, field, { writingDirection: 'ltr', textAlign: 'left' }]}
         />
         <Txt variant="footnote" color="textSecondary">
