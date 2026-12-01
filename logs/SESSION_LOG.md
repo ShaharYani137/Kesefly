@@ -462,3 +462,10 @@ One section per working session. Newest at bottom.
 - **Work done:** no human replies or merges since the morning. P-136 → PR #31 (on #11), P-137 → PR #32 (on #30). P-137 had 2 low QA findings, fixed. Audits gave P-140…P-145; review follow-up P-146.
 - **Decisions:** approved P-140…P-146. No new needs-human items.
 - **Next steps:** confirm checks on #31 / #32; implement P-145 and P-142; next audit security-guardian + product-ux.
+
+## Session 28 — 2026-12-01 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** morning Boss cycle: check changes, audit security-guardian + product-ux, decide, implement P-142 and P-145, log.
+- **Work done:** no human replies, comments or merges since 2026-11-30 evening (29 agent PRs open). P-142 + P-145 (same screen, tiny) → PR #33 (on #5). qa-tester PASS (bun tests; tsc/vitest/lint only in PR checks), security-guardian PASS. Audits gave P-147…P-153; review follow-up P-154. Notes added to P-001 (username reuse) and P-024 (iOS backups).
+- **Decisions:** approved P-147, P-148, P-149, P-151, P-154. needs-human: P-150 (export), P-152 (clock skips auto-lock), P-153 (new face/finger skips PIN).
+- **Next steps:** confirm checks on #33; implement P-149 and P-151 (copy-only); next audit connectivity-engineer + performance-engineer.

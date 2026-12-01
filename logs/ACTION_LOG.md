@@ -421,3 +421,9 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-11-30 20:12 | Recorded P-140…P-146, all approved; P-136/P-137 done | `logs/PROPOSALS.md` | Done |
 | 2026-11-30 20:14 | Evening Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
 | 2026-11-30 19:51 | PR #31 checks green (run 46477443668), PR #32 checks green (run 46477452476): typecheck, lint, vitest pass | PRs #31, #32 | Done |
+| 2026-12-01 08:45 | Morning Boss cycle start: no human replies, comments or merges since last update; npm registry still unreachable | — | Done |
+| 2026-12-01 08:47 | Briefed security-guardian + product-ux (AUDIT) and connectivity-engineer (IMPLEMENT P-142, P-145 on `agents/2026-12-01-ai-key-field`, from #5) | — | Done |
+| 2026-12-01 09:05 | qa-tester review P-142/P-145: PASS (bun 4/4, added SDK test 4fa3221); security-guardian review: PASS (low notes → P-154) | branch `agents/2026-12-01-ai-key-field` | Done |
+| 2026-12-01 09:10 | Pushed branch, opened PR #33 (P-142, P-145) | PR #33 | Done |
+| 2026-12-01 09:12 | Recorded P-147…P-154; P-142/P-145 done; notes on P-001, P-024 | `logs/PROPOSALS.md` | Done |
+| 2026-12-01 09:14 | Morning Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |

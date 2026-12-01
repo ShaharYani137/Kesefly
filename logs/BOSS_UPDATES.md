@@ -449,3 +449,30 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - P-145 (approved): see Security. P-146 (approved): follow-up to #31, warn on a key with a trailing newline.
 
 **Next:** implement P-145 and P-142. Confirm checks on #31 / #32. Next audit: security-guardian + product-ux.
+
+## 2026-12-01 morning
+
+**Still blocked locally:** the cloud run still cannot reach the npm registry, so typecheck, lint and vitest run only on GitHub (PR checks). No human replies, merges or new comments since last evening. 30 agent PRs are now open.
+
+**Waiting for you**
+1. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** 28 checked fixes (#6–#33) are stacked on it. If that is too many to review, tell me which areas to pause and I'll slow down.
+2. **P-152: changing the phone's clock skips Kesefly's auto-lock and the PIN wait.** Someone holding your unlocked phone can set the clock back and reopen the app unlocked. **Recommendation: yes** (can only lock more often), together with P-017.
+3. **P-153: Face ID / fingerprint unlock accepts a face or finger added later** by someone who knows the phone passcode. **Recommendation: yes**, in one change with P-088/P-089.
+4. **P-150: "Export my data" leaves out sales, dividends and pension/savings.** **Recommendation: add them** (the user's own export).
+5. **Still open, recommendations unchanged:** P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024 (off; also decide iOS backups); P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-142 + P-145: the Claude key check stops after 15 s instead of ~3 min, "busy" is no longer shown as a network error, and the key field stops offering saved passwords. [#33](https://github.com/ShaharYani137/Kesefly/pull/33), stacked on #5. qa-tester PASS, security-guardian PASS. PR checks are the first typecheck. Needs an iPhone check that passwords are no longer offered.
+- From before: #5–#32.
+
+**Security**
+- P-152 (low, needs-human) and P-153 (medium, needs-human): see above. Both are app-lock bypasses for someone holding the phone.
+
+**Approved since last update**
+- P-147: the Plan forecast ignores pension/savings accounts; say so in onboarding and on Plan.
+- P-148: switching currency asks before converting amounts (today ₪15,000 silently becomes $15,000).
+- P-149: pension projection says "before inflation and tax" and that it is mostly a monthly allowance.
+- P-151: onboarding says why Next is disabled; warns when expenses exceed income.
+- P-154: follow-up to #33, a "busy" check never replaces a working key.
+
+**Next:** confirm checks on #33; implement P-149 and P-151. Next audit: connectivity-engineer + performance-engineer.
