@@ -18,6 +18,8 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 
+import { type KeyCheck, keyCheckFromError } from './key-check';
+
 export type AiModel = 'claude-opus-5-5' | 'claude-sonnet-5-5' | 'claude-haiku-5-5';
 export type AiEffort = 'low' | 'medium' | 'high';
 export const AI_MODELS: AiModel[] = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'];
@@ -42,15 +44,19 @@ export function makeClient(apiKey: string, fetchImpl?: typeof fetch): Anthropic 
   });
 }
 
-/** Cheap key check: reads one model's metadata (no tokens used). */
-export async function checkKey(apiKey: string): Promise<'ok' | 'bad' | 'network'> {
+/** Key check limits: one try, 15 s, so the settings screen never spins for minutes. */
+const KEY_CHECK_TIMEOUT_MS = 15_000;
+
+/**
+ * Cheap key check: reads one model's metadata (no tokens used). Per-request options override the
+ * client's retries and timeout for this call only; chat requests keep the client settings.
+ */
+export async function checkKey(apiKey: string): Promise<KeyCheck> {
   try {
-    await makeClient(apiKey).models.retrieve('claude-opus-5-5');
+    await makeClient(apiKey).models.retrieve('claude-opus-5-5', {}, { timeout: KEY_CHECK_TIMEOUT_MS, maxRetries: 0 });
     return 'ok';
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return 'bad';
-    if (e instanceof Anthropic.NotFoundError) return 'ok'; // key accepted; model id unknown to this account
-    return 'network';
+    return keyCheckFromError(e);
   }
 }
 
