@@ -344,18 +344,21 @@ export function Button({ label, onPress, kind = 'filled', disabled }: ButtonProp
   );
 }
 
-/** Numeric money / count input with label and optional hint. */
+/** Numeric money / count input with label and optional hint. `hintTone="warning"` colours the
+ * hint with the theme warning colour; the hint wording must still say what is wrong on its own. */
 export function NumberField({
   label,
   value,
   onChange,
   hint,
+  hintTone = 'default',
   prefix,
 }: {
   label: string;
   value: number;
   onChange: (n: number) => void;
   hint?: string;
+  hintTone?: 'default' | 'warning';
   prefix?: string;
 }) {
   const { colors, type, isIOS } = useTokens();
@@ -401,7 +404,7 @@ export function NumberField({
         />
       </View>
       {hint ? (
-        <Txt variant="footnote" color="textSecondary">
+        <Txt variant="footnote" color={hintTone === 'warning' ? 'warning' : 'textSecondary'}>
           {hint}
         </Txt>
       ) : null}
