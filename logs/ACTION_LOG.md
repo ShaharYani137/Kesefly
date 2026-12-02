@@ -442,3 +442,4 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-12-02 09:05 | P-162 implemented by ios-specialist (aa47cf5, iOS light `positive` → `#1E7B34`); qa-tester PASS | `mobile/src/ui/theme.ts` | Done |
 | 2026-12-02 09:10 | Pushed `agents/2026-12-02-ios-green`, opened PR #36 (P-162), stacked on #5 | PR #36 | Done |
 | 2026-12-02 09:12 | Recorded P-159…P-165; P-162 done; P-157 blocked note; morning Boss update; logs committed to `agents/boss-log` | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-12-02 09:15 | PR #36 checks green (typecheck, lint, vitest) | PR #36 | Done |
