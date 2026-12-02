@@ -316,7 +316,7 @@ function Bubble({
   last: boolean;
   onAsk: (q: string) => void;
 }) {
-  const { s } = useApp();
+  const { s, isRTL } = useApp();
   const { colors } = useTokens();
   const mine = msg.from === 'user';
   const done = !mine && !msg.thinking && msg.source;
@@ -393,7 +393,13 @@ function Bubble({
           entering={FadeIn.duration(300)}
           style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8, paddingStart: 36 }}>
           {msg.followUps.map((f) => (
-            <Chip key={f} label={f} sf="arrow.turn.down.right" md="subdirectory_arrow_right" onPress={() => onAsk(f)} />
+            <Chip
+              key={f}
+              label={f}
+              sf={isRTL ? 'arrow.turn.down.left' : 'arrow.turn.down.right'}
+              md={isRTL ? 'subdirectory_arrow_left' : 'subdirectory_arrow_right'}
+              onPress={() => onAsk(f)}
+            />
           ))}
         </Animated.View>
       ) : null}
