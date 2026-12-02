@@ -443,3 +443,8 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-12-02 09:10 | Pushed `agents/2026-12-02-ios-green`, opened PR #36 (P-162), stacked on #5 | PR #36 | Done |
 | 2026-12-02 09:12 | Recorded P-159…P-165; P-162 done; P-157 blocked note; morning Boss update; logs committed to `agents/boss-log` | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/SESSION_LOG.md` | Done |
 | 2026-12-02 09:15 | PR #36 checks green (typecheck, lint, vitest) | PR #36 | Done |
+| 2026-12-02 19:45 | Evening Boss cycle: no human replies/merges since morning; PR #36 checks green | PRs, comments | Done |
+| 2026-12-02 19:50 | Audits: connectivity-engineer (P-169…P-172) and qa-tester (P-166…P-168), read-only | — | Done |
+| 2026-12-02 19:58 | P-163 implemented by ios-specialist (4c0c5c4); qa-tester PASS | `lab/scanner.tsx`, `(tabs)/helper.tsx`, `chats/[id].tsx` | Done |
+| 2026-12-02 20:00 | Pushed `agents/2026-12-02-rtl-icons`, opened PR #37 (P-163), stacked on #5 | PR #37 | Done |
+| 2026-12-02 20:02 | Recorded P-166…P-172 (all approved); P-163 done; evening Boss update; logs committed to `agents/boss-log` | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/SESSION_LOG.md` | Done |

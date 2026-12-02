@@ -484,3 +484,11 @@ One section per working session. Newest at bottom.
 - **Work done:** no human replies, comments or merges since 2026-12-01 evening. P-157 stopped (package layout unverifiable offline). P-162 → PR #36 (on #5), qa-tester PASS. Audits gave P-159…P-165.
 - **Decisions:** needs-human P-159 (password reset link leaks a session), P-160 (sign-out leaves server session), P-161 (Lab alerts after sign-out). Approved P-162, P-163, P-164, P-165.
 - **Next steps:** confirm checks on #36; one PR next cycle (P-163); next audit connectivity-engineer + qa-tester.
+
+
+## Session 31 — 2026-12-02 (branch `agents/boss-log`, scheduled Boss evening cycle)
+
+- **Goal:** evening Boss cycle: check changes, audit connectivity-engineer + qa-tester, decide, implement one PR (P-163), log.
+- **Work done:** no human replies, comments or merges since the morning. PR #36 checks green. P-163 → PR #37 (on #5), qa-tester PASS. Audits gave P-166…P-172.
+- **Decisions:** approved P-166…P-172 (none in the human gate; P-172 needs security-guardian review, with P-011). Still one PR per cycle while nothing is merged.
+- **Next steps:** confirm checks on #37; one PR next cycle (P-166, wrong −100% loss on Stocks); next audit security-guardian + performance-engineer.

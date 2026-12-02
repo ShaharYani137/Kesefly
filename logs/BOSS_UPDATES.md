@@ -526,3 +526,28 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - P-165: support iOS "Increase Contrast".
 
 **Next:** confirm checks on #36; one PR next cycle (P-163). Next audit: connectivity-engineer + qa-tester.
+
+## 2026-12-02 evening
+
+**Still blocked locally:** no npm registry here, so typecheck, lint and vitest run only in PR checks. No replies, merges or comments since this morning. 34 agent PRs are open; this cycle opened one.
+
+**Waiting for you**
+1. **P-159: "Forgot password" can hand someone your login.** **Recommendation: yes** (6-digit code in the app). **Today:** check the Site URL in Supabase → Auth → URL Configuration, or hide "Forgot password".
+2. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** 32 checked fixes are stacked on it.
+3. **P-160 + P-161: sign-out leaves the server session and Lab alerts running.** **Recommendation: yes** (both small).
+4. **Still open, recommendations unchanged:** P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-163: in Hebrew, the scanner chevron, AI helper chip arrow and leave-chat icon now point the right way. [#37](https://github.com/ShaharYani137/Kesefly/pull/37), stacked on #5. qa-tester PASS. Needs a Hebrew check on a phone.
+- P-162: [#36](https://github.com/ShaharYani137/Kesefly/pull/36) PR checks green.
+- From before: #5–#35.
+
+**Approved since last update**
+- P-166: Stocks shows "−100%" loss when quotes fail (offline); show "—" instead.
+- P-167: Japanese/European/UK stocks are added to totals without conversion (100 Toyota shares ≈ ₪280,000); block or show "—".
+- P-168: market "opens in" countdown is wrong on daylight-saving change days.
+- P-169: Lab practice Close can silently do nothing; fill at a fresh price.
+- P-170 + P-171: news fetched once per source, Hebrew translations cached (fewer requests).
+- P-172: chat realtime recovers when a channel drops (with P-011; security review).
+
+**Next:** confirm checks on #37; one PR next cycle (P-166). Next audit: security-guardian + performance-engineer.
