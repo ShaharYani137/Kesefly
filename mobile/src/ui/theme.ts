@@ -61,7 +61,7 @@ const iosLight: Colors = {
   onAccent: '#FFFFFF',
   accentSoft: 'rgba(15,123,108,0.12)',
   onAccentSoft: '#0B5E53',
-  positive: '#248A3D', // accessible systemGreen (dark text variant)
+  positive: '#1E7B34', // design decision: darker than systemGreen (#248A3D) so text meets 4.5:1 (5.33 on card, 4.78 on background)
   warning: '#C93400', // accessible systemOrange
   danger: '#D70015', // accessible systemRed
   fill: 'rgba(118,118,128,0.12)', // tertiarySystemFill
