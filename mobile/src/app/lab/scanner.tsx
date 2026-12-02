@@ -32,7 +32,7 @@ export default function Scanner() {
 }
 
 function ScannerScreen() {
-  const { s, watchlist, holdings } = useApp();
+  const { s, isRTL, watchlist, holdings } = useApp();
   const lab = useLab();
   const f = useLabFormat();
   const { colors } = useTokens();
@@ -156,7 +156,7 @@ function ScannerScreen() {
                       </Txt>
                     </View>
                     <Txt variant="subhead">{f.money(h.price, h.currency)}</Txt>
-                    <Icon sf="chevron.forward" md="chevron_right" size={18} color={colors.textSecondary} />
+                    <Icon sf={isRTL ? 'chevron.left' : 'chevron.right'} md={isRTL ? 'chevron_left' : 'chevron_right'} size={18} color={colors.textSecondary} />
                   </Pressable>
                 </Appear>
               ))}

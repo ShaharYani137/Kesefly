@@ -232,7 +232,10 @@ export default function ChatRoomScreen() {
               </Txt>
             ) : null}
           </View>
-          <IconButton sf="rectangle.portrait.and.arrow.right" md="logout" label={s.chat.leave} onPress={leave} />
+          {/* Leave icon mirrors in RTL (HIG right-to-left.md, M3 layout.md): the arrow points out toward the reading direction. */}
+          <View style={{ transform: [{ scaleX: isRTL ? -1 : 1 }] }}>
+            <IconButton sf="rectangle.portrait.and.arrow.right" md="logout" label={s.chat.leave} onPress={leave} />
+          </View>
         </Row>
 
         {loading ? (
