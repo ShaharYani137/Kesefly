@@ -501,3 +501,28 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 
 **Next:** implement P-154 and P-157. Next audit: security-guardian + ios-specialist.
 
+
+## 2026-12-02 morning
+
+**Still blocked locally:** no npm registry here, so typecheck, lint and vitest run only in PR checks. No replies, merges or comments since last night. 33 agent PRs are open; as promised, this cycle opened only one.
+
+**Waiting for you**
+1. **P-159: password reset can hand someone your login (new, urgent).** "Forgot password" emails a link that puts a full session in the URL and sends it to the Supabase Site URL (default `http://localhost:3000`). On Android, any app can listen there and take over the account. Reset also doesn't work at all today. **Recommendation: yes** — switch to a 6-digit code inside the app. **Today:** check the Site URL in Supabase → Auth → URL Configuration, or hide "Forgot password" until the fix ships.
+2. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** 31 checked fixes are stacked on it.
+3. **P-160: signing out doesn't always end the session on the server** (an expired token is sent). **Recommendation: yes** (small).
+4. **P-161: practice-trade alerts keep firing for the old account after sign-out.** **Recommendation: yes**, with P-020.
+5. **Still open, recommendations unchanged:** P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-039, P-048 (yes); P-024; P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-162: iPhone light mode's green "gain" text now meets the 4.5:1 contrast minimum (was 3.9–4.4). [#36](https://github.com/ShaharYani137/Kesefly/pull/36), stacked on #5. qa-tester PASS; checks run on the PR.
+- From before: #5–#35.
+
+**Blocked**
+- P-157 (smaller font bundle): couldn't confirm the font package layout without registry access. Nothing shipped.
+
+**Approved since last update**
+- P-163: arrows and chevrons point the right way in Hebrew.
+- P-164: badges and avatars stop clipping at very large text sizes.
+- P-165: support iOS "Increase Contrast".
+
+**Next:** confirm checks on #36; one PR next cycle (P-163). Next audit: connectivity-engineer + qa-tester.

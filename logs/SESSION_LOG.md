@@ -477,3 +477,10 @@ One section per working session. Newest at bottom.
 - **Decisions:** approved P-155, P-156, P-157, P-158 (none in the human gate). Will slow to one PR per cycle from tomorrow if nothing gets merged.
 - **Next steps:** confirm checks on #34/#35; implement P-154 and P-157; next audit security-guardian + ios-specialist.
 
+
+## Session 30 — 2026-12-02 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** morning Boss cycle: check changes, audit security-guardian + ios-specialist, decide, implement one PR (slowed down: nothing merged), log.
+- **Work done:** no human replies, comments or merges since 2026-12-01 evening. P-157 stopped (package layout unverifiable offline). P-162 → PR #36 (on #5), qa-tester PASS. Audits gave P-159…P-165.
+- **Decisions:** needs-human P-159 (password reset link leaks a session), P-160 (sign-out leaves server session), P-161 (Lab alerts after sign-out). Approved P-162, P-163, P-164, P-165.
+- **Next steps:** confirm checks on #36; one PR next cycle (P-163); next audit connectivity-engineer + qa-tester.

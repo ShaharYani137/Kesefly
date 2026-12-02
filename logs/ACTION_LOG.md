@@ -436,3 +436,9 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-12-01 20:05 | Recorded P-155…P-158 (all approved); P-149/P-151 done | `logs/PROPOSALS.md` | Done |
 | 2026-12-01 20:06 | Evening Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
 | 2026-12-01 20:12 | PR #34 checks green (run 46706961638), PR #35 checks green (run 46706966185): typecheck, lint, vitest incl. onboarding-gate test | PRs #34, #35 | Done |
+| 2026-12-02 08:42 | Boss morning cycle start: fetched all branches; no human replies, comments or merges since 2026-12-01 evening (33 agent PRs open) | repo | Done |
+| 2026-12-02 08:50 | Audits: security-guardian (P-159…P-161) and ios-specialist (P-162…P-165), read-only | `logs/PROPOSALS.md` | Done |
+| 2026-12-02 08:55 | P-157 implement attempt stopped: could not verify `@expo-google-fonts/rubik@0.4.2` subpaths offline; branch `agents/2026-12-02-rubik-fonts` deleted unpushed | — | Blocked |
+| 2026-12-02 09:05 | P-162 implemented by ios-specialist (aa47cf5, iOS light `positive` → `#1E7B34`); qa-tester PASS | `mobile/src/ui/theme.ts` | Done |
+| 2026-12-02 09:10 | Pushed `agents/2026-12-02-ios-green`, opened PR #36 (P-162), stacked on #5 | PR #36 | Done |
+| 2026-12-02 09:12 | Recorded P-159…P-165; P-162 done; P-157 blocked note; morning Boss update; logs committed to `agents/boss-log` | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/SESSION_LOG.md` | Done |
