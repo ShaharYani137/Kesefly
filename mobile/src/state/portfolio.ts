@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { bySymbol, position } from '@/engine/positions';
+import { bySymbol, portfolioTotals, position } from '@/engine/positions';
 import { convert, getHistory, getQuotes, getUsdIls, type HistoryPoint, type Quote, type RangeKey } from '@/engine/stocks';
 
 import { type Dividend, type Holding, type Sale, useApp } from './app-store';
@@ -80,16 +80,11 @@ export function usePortfolio(extraSymbols: string[] = []) {
     const sum = open.reduce((a, r) => a + r.value, 0);
     return open.map((r) => ({ ...r, weight: sum ? r.value / sum : 0 }));
   }, [all]);
-  const total = rows.reduce((a, r) => a + r.value, 0);
-  const cost = rows.reduce((a, r) => a + r.cost, 0);
-  const day = rows.reduce((a, r) => a + r.day, 0);
-  const realized = all.reduce((a, r) => a + r.realized, 0);
-  const income = all.reduce((a, r) => a + r.dividends, 0);
-  const fees = all.reduce((a, r) => a + r.fees, 0);
-  /** Total gain: unrealized on held shares + realized from sales + dividends. Fees are already inside cost and realized. */
-  const gain = total - cost + realized + income;
-  /** Base for the gain %: cost of held shares plus cost of shares already sold. */
-  const invested = all.reduce((a, r) => a + r.invested, 0);
+  // Held symbols without a quote count only their realized part, so offline is not a 100% loss.
+  const { total, cost, day, realized, income, fees, gain, invested, priced } = useMemo(
+    () => portfolioTotals(all.map((r) => ({ ...r, quoted: !!r.quote }))),
+    [all],
+  );
 
   /** Daily portfolio value over a range, in the user's currency (holdings forward-filled by date). */
   const history = useCallback(
@@ -126,7 +121,7 @@ export function usePortfolio(extraSymbols: string[] = []) {
     [rows, cur, rate],
   );
 
-  return { rows, all, total, cost, day, realized, income, fees, gain, invested, cur, rate, quotes, loading, updated, failed, refresh, history };
+  return { rows, all, total, cost, day, realized, income, fees, gain, invested, priced, cur, rate, quotes, loading, updated, failed, refresh, history };
 }
 
 function groupRows(

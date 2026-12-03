@@ -98,3 +98,76 @@ export function netHoldings(
   }
   return out;
 }
+
+/** One symbol's numbers in the user's currency, as the portfolio aggregates them. */
+export type TotalsRowIn = {
+  shares: number;
+  /** Market value of the held shares; 0 without a quote. */
+  value: number;
+  /** Cost basis of the held shares. */
+  cost: number;
+  /** Today's change on the held shares; 0 without a quote. */
+  day: number;
+  realized: number;
+  dividends: number;
+  fees: number;
+  /** Every purchase plus its fee (held and sold shares). */
+  invested: number;
+  /** Whether a live quote exists for the symbol. */
+  quoted: boolean;
+};
+
+export type PortfolioTotals = {
+  /** Value of the quoted open positions. */
+  total: number;
+  /** Cost basis of the quoted open positions only. */
+  cost: number;
+  day: number;
+  realized: number;
+  income: number;
+  fees: number;
+  /** Unrealized gain on quoted held shares + realized from sales + dividends. */
+  gain: number;
+  /** Base for the gain %: cost of quoted held shares plus cost of shares already sold. */
+  invested: number;
+  /**
+   * False when shares are held but none of them has a quote (offline, or quotes not loaded yet):
+   * value, day change and gain are then unknown and should show "—", not 0 / −100%.
+   */
+  priced: boolean;
+};
+
+/**
+ * Portfolio totals from per-symbol rows. A held symbol without a quote has no market value, so
+ * its held-share cost is left out of both the cost and the gain-% base (otherwise it reads as a
+ * 100% loss). Realized profit, dividends and fees count for every symbol, quoted or not.
+ */
+export function portfolioTotals(rows: TotalsRowIn[]): PortfolioTotals {
+  let total = 0;
+  let cost = 0;
+  let day = 0;
+  let realized = 0;
+  let income = 0;
+  let fees = 0;
+  let invested = 0;
+  let open = 0;
+  let quotedOpen = 0;
+  for (const r of rows) {
+    realized += r.realized;
+    income += r.dividends;
+    fees += r.fees;
+    const held = r.shares > 0;
+    if (held) open++;
+    if (held && r.quoted) {
+      quotedOpen++;
+      total += r.value;
+      cost += r.cost;
+      day += r.day;
+      invested += r.invested;
+    } else {
+      // Fully sold, or held without a quote: only the sold shares' cost is a known base.
+      invested += held ? r.invested - r.cost : r.invested;
+    }
+  }
+  return { total, cost, day, realized, income, fees, gain: total - cost + realized + income, invested, priced: open === 0 || quotedOpen > 0 };
+}
