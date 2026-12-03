@@ -328,6 +328,7 @@ function PortfolioHero({ pf }: { pf: ReturnType<typeof usePortfolio> }) {
   const muted = 'rgba(255,255,255,0.72)';
   const up = '#7EE2A8';
   const down = '#FF8A80';
+  const totalStyle = { color: onHero, fontFamily: Fonts.bold, fontSize: 34, lineHeight: 41, writingDirection: 'ltr', textAlign: 'left' } as const;
   return (
     <View style={{ backgroundColor: colors.hero, borderRadius: Metrics.cardRadius + 8, padding: 18, gap: 14, overflow: 'hidden' }}>
       {/* Soft gold glow in the corner: brand decoration only. */}
@@ -336,13 +337,20 @@ function PortfolioHero({ pf }: { pf: ReturnType<typeof usePortfolio> }) {
         <Txt variant="footnote" style={{ color: muted }}>
           {s.stocks.totalValue}
         </Txt>
-        <CountUp value={pf.total} format={money} style={{ color: onHero, fontFamily: Fonts.bold, fontSize: 34, lineHeight: 41, writingDirection: 'ltr', textAlign: 'left' }} />
+        {/* No quote for any held share (offline): value and gains are unknown, so "—", not 0 / −100%. */}
+        {pf.priced ? (
+          <CountUp value={pf.total} format={money} style={totalStyle} />
+        ) : (
+          <Txt style={totalStyle}>—</Txt>
+        )}
         <Row style={{ gap: 14 }}>
-          <Txt variant="subhead" style={{ color: pf.day >= 0 ? up : down, writingDirection: 'ltr' }}>
-            {`${s.stock.dayChange} ${formatSigned(pf.day, pf.cur, lang)}`}
+          <Txt variant="subhead" style={{ color: !pf.priced ? muted : pf.day >= 0 ? up : down, writingDirection: 'ltr' }}>
+            {`${s.stock.dayChange} ${pf.priced ? formatSigned(pf.day, pf.cur, lang) : '—'}`}
           </Txt>
-          <Txt variant="subhead" style={{ color: gain >= 0 ? up : down, writingDirection: 'ltr' }}>
-            {`${s.stock.totalGain} ${formatSigned(gain, pf.cur, lang)} (${formatSigned(pf.invested ? gain / pf.invested : 0, pf.cur, lang, true)})`}
+          <Txt variant="subhead" style={{ color: !pf.priced ? muted : gain >= 0 ? up : down, writingDirection: 'ltr' }}>
+            {pf.priced
+              ? `${s.stock.totalGain} ${formatSigned(gain, pf.cur, lang)} (${formatSigned(pf.invested ? gain / pf.invested : 0, pf.cur, lang, true)})`
+              : `${s.stock.totalGain} —`}
           </Txt>
         </Row>
         {extras.length ? (
