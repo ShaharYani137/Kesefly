@@ -592,7 +592,7 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 5. **Still open, recommendations unchanged:** P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
 
 **Done (awaiting your merge)**
-- P-175: portfolio and tax maths now run in linear time for big imported histories (10,000 trades: grouping 47 → 0.2 ms, Israeli tax report 43 → 12 ms), with identical results. [#39](https://github.com/ShaharYani137/Kesefly/pull/39), stacked on #5. qa-tester PASS (2,000-trade equality test against the old code). PR checks pending.
+- P-175: portfolio and tax maths now run in linear time for big imported histories (10,000 trades: grouping 47 → 0.2 ms, Israeli tax report 43 → 12 ms), with identical results. [#39](https://github.com/ShaharYani137/Kesefly/pull/39), stacked on #5. qa-tester PASS (2,000-trade equality test against the old code). PR checks green (typecheck, lint, vitest; run 47166475997).
 - From before: #5–#38.
 
 **Approved since last update**
