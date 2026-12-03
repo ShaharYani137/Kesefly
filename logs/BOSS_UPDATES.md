@@ -579,3 +579,25 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - P-174 parts 2–3 (generic notification text), with P-087.
 
 **Next:** confirm checks on #38; one PR next cycle (P-178a or P-175). Next audit: connectivity-engineer + android-specialist.
+
+## 2026-12-03 evening
+
+**Still blocked locally:** no npm registry here, so typecheck, lint and vitest run only in PR checks. No replies, merges or comments since this morning. 36 agent PRs are open; this cycle opened one.
+
+**Waiting for you**
+1. **P-159: "Forgot password" can hand someone your login.** **Recommendation: yes** (6-digit code in the app). **Today:** check the Site URL in Supabase → Auth → URL Configuration, or hide "Forgot password".
+2. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** 34 checked fixes are stacked on it.
+3. **P-173: chat members can see when you read and whether the chat is open.** **Recommendation: yes** (one small grant change in Supabase).
+4. **P-160 + P-161 + P-174 part 1: sign-out leaves the server session, Lab alerts and tip notifications with your amounts.** **Recommendation: yes** (all small, one change).
+5. **Still open, recommendations unchanged:** P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-175: portfolio and tax maths now run in linear time for big imported histories (10,000 trades: grouping 47 → 0.2 ms, Israeli tax report 43 → 12 ms), with identical results. [#39](https://github.com/ShaharYani137/Kesefly/pull/39), stacked on #5. qa-tester PASS (2,000-trade equality test against the old code). PR checks pending.
+- From before: #5–#38.
+
+**Approved since last update**
+- P-179: Claude chat keeps the part of the reply already shown when the connection drops, marked "(Reply cut off)", instead of losing it and charging again. After #30.
+- P-180: Android touch targets to 48dp on helper thumbs (no overlapping taps), AI-settings pills, Show/Hide password and lock-screen Sign out. With P-014 / P-086.
+- P-181: Android widget stops showing a frozen clock time as live; shows session hours instead. With P-023 / P-053.
+
+**Next:** confirm checks on #39; one PR next cycle (P-178b or P-177). Next audit: security-guardian + product-ux.
