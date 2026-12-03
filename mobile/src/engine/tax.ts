@@ -130,6 +130,9 @@ function replay(lots: LotIn[], sales: SaleIn[], country: Country): { open: OpenL
       const avg = held ? cost / held : 0;
       // Scale every lot down evenly: average cost keeps one blended cost per share.
       const k = held ? 1 - n / held : 0;
+      // Everything sold: every lot would scale to exactly 0 shares and 0 cost. Drop them, so
+      // later sales after a re-buy do not walk the old lots. Adding 0 leaves the sums unchanged.
+      if (k === 0) open.length = 0;
       for (const l of open) {
         l.shares *= k;
         l.cost *= k;

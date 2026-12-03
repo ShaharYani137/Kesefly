@@ -219,8 +219,16 @@ function parseIbkr(rows: string[][]): ImportResult {
     } else skipped++;
   });
   // Withholding rows sit in their own section: attach each to its dividend (same symbol and date).
+  // First dividend per symbol and date, as a lookup (one pass instead of a search per row).
+  const divAt = new Map<string, Map<string | undefined, ImportRow>>();
+  for (const x of out) {
+    if (x.kind !== 'dividend') continue;
+    const byDate = divAt.get(x.symbol) ?? new Map<string | undefined, ImportRow>();
+    divAt.set(x.symbol, byDate);
+    if (!byDate.has(x.date)) byDate.set(x.date, x);
+  }
   for (const w of withholding) {
-    const d = out.find((x) => x.kind === 'dividend' && x.symbol === w.symbol && x.date === w.date);
+    const d = divAt.get(w.symbol)?.get(w.date);
     if (d) d.tax += w.amount;
   }
   return { format: 'ibkr', rows: out, issues, skipped };

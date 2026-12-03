@@ -76,7 +76,9 @@ export function bySymbol<T extends { symbol: string }>(items: T[]): Map<string, 
   const m = new Map<string, T[]>();
   for (const x of items) {
     const k = x.symbol.toUpperCase();
-    m.set(k, [...(m.get(k) ?? []), x]);
+    const list = m.get(k);
+    if (list) list.push(x);
+    else m.set(k, [x]);
   }
   return m;
 }
