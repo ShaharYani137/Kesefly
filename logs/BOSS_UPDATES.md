@@ -564,7 +564,7 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 5. **Still open, recommendations unchanged:** P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
 
 **Done (awaiting your merge)**
-- P-166: Stocks shows "—" instead of a red "₪0, −100%" when quotes fail (offline). [#38](https://github.com/ShaharYani137/Kesefly/pull/38), stacked on #5. qa-tester PASS. PR checks pending. Needs an airplane-mode check on a phone (EN + HE).
+- P-166: Stocks shows "—" instead of a red "₪0, −100%" when quotes fail (offline). [#38](https://github.com/ShaharYani137/Kesefly/pull/38), stacked on #5. qa-tester PASS. PR checks green (typecheck, lint, vitest; run 47052783950). Needs an airplane-mode check on a phone (EN + HE).
 - From before: #5–#37.
 
 **Security**

@@ -499,4 +499,4 @@ One section per working session. Newest at bottom.
 - **Goal:** morning Boss cycle: check changes, audit security-guardian + performance-engineer, decide, implement one PR (P-166), log.
 - **Work done:** no human replies, comments or merges since last night. P-166 → PR #38 (on #5), qa-tester PASS. Audits gave P-173…P-177; review follow-ups P-178.
 - **Decisions:** needs-human P-173 (chat read times visible), P-174 part 1 (cancel tips at sign-out). Approved P-174 parts 2–3, P-175, P-176, P-177, P-178. Still one PR per cycle while nothing is merged.
-- **Next steps:** confirm checks on #38; one PR next cycle (P-178a or P-175); next audit connectivity-engineer + android-specialist.
+- **Next steps:** PR #38 checks green; one PR next cycle (P-178a or P-175); next audit connectivity-engineer + android-specialist.
