@@ -449,3 +449,9 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-12-02 20:00 | Pushed `agents/2026-12-02-rtl-icons`, opened PR #37 (P-163), stacked on #5 | PR #37 | Done |
 | 2026-12-02 20:02 | Recorded P-166…P-172 (all approved); P-163 done; evening Boss update; logs committed to `agents/boss-log` | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/SESSION_LOG.md` | Done |
 | 2026-12-02 20:22 | PR #37 checks green (typecheck, lint, vitest; run 46935988158) | PR #37 | Done |
+| 2026-12-03 08:41 | Boss morning cycle started; fetched origin; no human replies, merges, reviews or comments since 2026-12-02 evening | — | Done |
+| 2026-12-03 08:50 | Audits: security-guardian (P-173, P-174) and performance-engineer (P-175…P-177), read-only | — | Done |
+| 2026-12-03 08:52 | P-166 implemented by qa-tester (c0a7202) on `agents/2026-12-03-unquoted-cost` (from b9e1bd1, stacked on #5) | `engine/positions.ts`, `state/portfolio.ts`, `(tabs)/stocks.tsx`, `engine/__tests__/portfolio-totals.test.ts` | Done |
+| 2026-12-03 08:56 | qa-tester review of P-166: PASS (bun 6/6; suite same as main) | — | Done |
+| 2026-12-03 08:58 | Pushed `agents/2026-12-03-unquoted-cost`, opened PR #38 (P-166) | PR #38 | Done |
+| 2026-12-03 09:00 | Recorded P-173…P-178 (P-173, P-174 part 1 needs-human; rest approved); P-166 done; morning Boss update; logs committed to `agents/boss-log` | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/SESSION_LOG.md` | Done |
