@@ -136,11 +136,12 @@ async function yahoo(path: string): Promise<unknown> {
 const ttl = (range: ChartRange, interval: Interval) => (interval === '1d' || range === '60d' ? 600_000 : range === '5d' ? 60_000 : 20_000);
 
 /**
- * Design decision (not from Yahoo or a platform guideline): keep at most 300 entries. A full
- * scanner run is ~349 symbols x 2 sparks; without a cap the map only ever grew (~8.8 MB).
- * Expired entries are dropped on each set; past the cap the oldest set goes first.
+ * Design decision (not from Yahoo or a platform guideline): keep at most 800 entries. A full
+ * scanner run is ~349 symbols x 2 sparks (~698 entries); 800 lets one whole scan fit, so a
+ * rescan never refetches more than it did before the cap. Without a cap the map only ever
+ * grew (~8.8 MB). Expired entries are dropped on each set; past the cap the oldest set goes first.
  */
-const CACHE_MAX = 300;
+const CACHE_MAX = 800;
 type Entry = { at: number; ttl: number; value: unknown };
 const cache = new Map<string, Entry>();
 const put = (key: string, value: unknown, range: ChartRange, interval: Interval) =>
