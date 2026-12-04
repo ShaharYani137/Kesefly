@@ -615,8 +615,8 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 6. **Still open, recommendations unchanged:** P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
 
 **Done (awaiting your merge)**
-- P-177: Lab and stock caches no longer grow without limit. Expired entries are dropped, the Lab cache is capped at 800 (one full scan fits, so no extra fetches) and the stock caches at 300. [#40](https://github.com/ShaharYani137/Kesefly/pull/40). qa-tester PASS (bun 6/6 new, 32/32 existing). Waiting for PR checks.
-- P-178b: the Stocks portfolio chart redraws after a ₪/$ switch or a rate change. [#41](https://github.com/ShaharYani137/Kesefly/pull/41). qa-tester PASS (bun 5/5). Waiting for PR checks.
+- P-177: Lab and stock caches no longer grow without limit. Expired entries are dropped, the Lab cache is capped at 800 (one full scan fits, so no extra fetches) and the stock caches at 300. [#40](https://github.com/ShaharYani137/Kesefly/pull/40). qa-tester PASS (bun 6/6 new, 32/32 existing). PR checks green (typecheck, lint, vitest; run 47284269509).
+- P-178b: the Stocks portfolio chart redraws after a ₪/$ switch or a rate change. [#41](https://github.com/ShaharYani137/Kesefly/pull/41). qa-tester PASS (bun 5/5). PR checks green (run 47284275164).
 - From before: #5–#39.
 
 **Security**
@@ -633,4 +633,4 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - P-189: chat rows read "3 unread", the last message and the time to screen readers.
 - P-190: the Stocks chart's screen-reader label is a readable name, not an internal key.
 
-**Next:** confirm checks on #40 and #41. One or two PRs next cycle (P-184, P-187). Next audit: connectivity-engineer + qa.
+**Next:** one or two PRs next cycle (P-184, P-187). Next audit: connectivity-engineer + qa.

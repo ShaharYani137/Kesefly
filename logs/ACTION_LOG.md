@@ -468,3 +468,4 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-12-04 09:00 | qa-tester review: P-177 PASS, P-178b PASS | — | Done |
 | 2026-12-04 09:03 | Rebased both branches onto `agents/2026-11-23-pr-checks` (stacked on #5; ACTION_LOG conflicts kept both sides), pushed, opened PR #40 (P-177) and #41 (P-178b) | PR #40, #41 | Done |
 | 2026-12-04 09:08 | Recorded P-182..P-190: P-182, P-183 needs-human; P-184..P-190 approved; P-177 done; P-178 (b) done; morning Boss update | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md` | Done |
+| 2026-12-04 09:12 | PR #40 and #41 checks green (typecheck, lint, vitest; runs 47284269509, 47284275164) | PR #40, #41 | Done |
