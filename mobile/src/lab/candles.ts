@@ -11,6 +11,8 @@
  * - Polite retries: query2 first; on HTTP 429, a 5xx or a network error, wait and try query1
  *   once. Spark asks for at most 20 symbols a request, with a pause between requests.
  */
+import { setBounded } from '@/engine/bounded-cache';
+
 export type Interval = '1m' | '5m' | '1d';
 export type ChartRange = '1d' | '5d' | '60d' | '3mo' | '6mo';
 
@@ -131,8 +133,18 @@ async function yahoo(path: string): Promise<unknown> {
   throw last;
 }
 
-const cache = new Map<string, { at: number; value: unknown }>();
 const ttl = (range: ChartRange, interval: Interval) => (interval === '1d' || range === '60d' ? 600_000 : range === '5d' ? 60_000 : 20_000);
+
+/**
+ * Design decision (not from Yahoo or a platform guideline): keep at most 300 entries. A full
+ * scanner run is ~349 symbols x 2 sparks; without a cap the map only ever grew (~8.8 MB).
+ * Expired entries are dropped on each set; past the cap the oldest set goes first.
+ */
+const CACHE_MAX = 300;
+type Entry = { at: number; ttl: number; value: unknown };
+const cache = new Map<string, Entry>();
+const put = (key: string, value: unknown, range: ChartRange, interval: Interval) =>
+  setBounded(cache, key, { at: Date.now(), ttl: ttl(range, interval), value }, (e) => e.ttl, CACHE_MAX);
 
 /** Candles for one symbol. Tel Aviv in shekels. */
 export async function getCandles(symbol: string, interval: Interval = '5m', range: ChartRange = '1d', force = false): Promise<Chart> {
@@ -142,7 +154,7 @@ export async function getCandles(symbol: string, interval: Interval = '5m', rang
   if (!force && hit && Date.now() - hit.at < ttl(range, interval)) return hit.value as Chart;
   const body = await yahoo(`/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=${interval}&includePrePost=false`);
   const chart = parseChart(body, sym);
-  cache.set(key, { at: Date.now(), value: chart });
+  put(key, chart, range, interval);
   return chart;
 }
 
@@ -165,7 +177,7 @@ export async function getSpark(symbols: string[], interval: Interval, range: Cha
       const got = parseSpark(await yahoo(`/v7/finance/spark?symbols=${batch.map(encodeURIComponent).join(',')}&range=${range}&interval=${interval}`));
       for (const [s, c] of Object.entries(got)) {
         out[s] = c;
-        cache.set(`s|${s}|${interval}|${range}`, { at: Date.now(), value: c });
+        put(`s|${s}|${interval}|${range}`, c, range, interval);
       }
     } catch (e) {
       // One failed batch should not sink the scan; the rest still count.

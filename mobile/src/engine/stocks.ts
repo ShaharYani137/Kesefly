@@ -9,6 +9,8 @@
  * Keep all access in this file so the provider can be swapped without touching the UI.
  */
 
+import { setBounded } from './bounded-cache';
+
 export type Quote = {
   symbol: string;
   name: string;
@@ -44,7 +46,10 @@ export class StockError extends Error {
 
 const BASE = 'https://query1.finance.yahoo.com/v8/finance/chart/';
 const CACHE_MS = 60_000;
+/** Design decision: at most 300 entries per cache; expired ones are dropped on each set. */
+const CACHE_MAX = 300;
 const cache = new Map<string, { at: number; quote: Quote }>();
+const putQuote = (sym: string, quote: Quote) => setBounded(cache, sym, { at: Date.now(), quote }, () => CACHE_MS, CACHE_MAX);
 
 type ChartMeta = {
   symbol: string;
@@ -150,7 +155,7 @@ export async function getQuote(symbol: string, force = false): Promise<Quote> {
   if (!force && hit && Date.now() - hit.at < CACHE_MS) return hit.quote;
   if (isFund(sym)) {
     const quote = await fundQuote(sym);
-    cache.set(sym, { at: Date.now(), quote });
+    putQuote(sym, quote);
     return quote;
   }
 
@@ -196,7 +201,7 @@ export async function getQuote(symbol: string, force = false): Promise<Quote> {
     volume: m.regularMarketVolume ?? 0,
     exchange: m.fullExchangeName ?? '',
   };
-  cache.set(sym, { at: Date.now(), quote });
+  putQuote(sym, quote);
   return quote;
 }
 
@@ -253,6 +258,7 @@ export type HistoryPoint = { t: number; close: number };
 
 const histCache = new Map<string, { at: number; points: HistoryPoint[] }>();
 const HIST_CACHE_MS = 10 * 60_000;
+const putHist = (key: string, points: HistoryPoint[]) => setBounded(histCache, key, { at: Date.now(), points }, () => HIST_CACHE_MS, CACHE_MAX);
 
 type HistoryResponse = {
   chart: {
@@ -269,7 +275,7 @@ export async function getHistory(symbol: string, key: RangeKey): Promise<History
   if (isFund(sym)) {
     // Funds have one price a day and about a month of history, whatever the range.
     const points = await fundHistory(sym);
-    histCache.set(cacheKey, { at: Date.now(), points });
+    putHist(cacheKey, points);
     return points;
   }
 
@@ -294,7 +300,7 @@ export async function getHistory(symbol: string, key: RangeKey): Promise<History
     if (c != null && Number.isFinite(c)) points.push({ t: t * 1000, close: c * k });
   });
   if (points.length < 2) throw new StockError('notFound');
-  histCache.set(cacheKey, { at: Date.now(), points });
+  putHist(cacheKey, points);
   return points;
 }
 
@@ -329,7 +335,7 @@ export async function getHistorySince(symbol: string, fromMs: number): Promise<H
     if (c != null && Number.isFinite(c)) points.push({ t: t * 1000, close: c * k });
   });
   if (points.length < 2) throw new StockError('notFound');
-  histCache.set(cacheKey, { at: Date.now(), points });
+  putHist(cacheKey, points);
   return points;
 }
 
