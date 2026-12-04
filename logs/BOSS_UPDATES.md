@@ -634,3 +634,32 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - P-190: the Stocks chart's screen-reader label is a readable name, not an internal key.
 
 **Next:** one or two PRs next cycle (P-184, P-187). Next audit: connectivity-engineer + qa.
+
+## 2026-12-04 evening
+
+**Still blocked locally:** there is no npm registry here, so typecheck, lint and vitest run only in PR checks. No replies, merges or comments since this morning. 40 agent PRs are open; this cycle opened two.
+
+**Waiting for you**
+1. **P-182: anyone can push a fake "Kesefly update" onto Android phones** (public debug signing key). **Recommendation: yes, soon.** #42 already keeps the new keystore out of git.
+2. **P-159: "Forgot password" can hand someone your login.** **Recommendation: yes.** **Today:** check the Site URL in Supabase → Auth → URL Configuration, or hide "Forgot password".
+3. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** 38 checked fixes are stacked on it.
+4. **P-191 + P-192 (new): chat can say "Sign in again" when you are still signed in.** A refresh lost to a bad signal can burn the saved login, and any 401 is read as signed out. **Recommendation: yes**, in one branch with P-054 (retry the refresh twice within a few seconds; one forced refresh on 401). First confirm in Supabase → Auth → Sessions how long a used refresh token stays valid; our ~10 s figure is not checked against the docs.
+5. **P-183: "share my numbers" stays on when you switch AI company.** **Recommendation: yes.**
+6. **Still open, recommendations unchanged:** P-173; P-160 + P-161 + P-174 part 1; P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-184: `.env` files, keystores and `supabase/.temp/` can no longer be committed by accident; `.env.example` stays tracked. [#42](https://github.com/ShaharYani137/Kesefly/pull/42). qa-tester PASS.
+- P-187: Home says "Good evening" / "ערב טוב" until midnight and "Hi" / "היי" after, never "Good night". [#43](https://github.com/ShaharYani137/Kesefly/pull/43). qa-tester PASS (bun 2/2); full checks run in the PR.
+- From before: #5–#41.
+
+**Security**
+- P-191 (medium): a refresh lost on a bad network can end the session. Needs you.
+- P-192 (low): any chat 401 is read as signed out. Needs you.
+
+**Approved since last update**
+- P-193: CSV import stops adding dividend-tax and reversal lines as extra dividend income (Tax screen was wrong).
+- P-194: CSV import finds TASE shares by English name instead of making up tickers.
+- P-195: CSV import reads files with a title line above the table.
+- All three go on top of #13 (P-055).
+
+**Next:** one or two PRs next cycle (P-189, P-190). Next audit: security-guardian + ios-specialist.
