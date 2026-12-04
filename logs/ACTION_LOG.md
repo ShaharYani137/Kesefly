@@ -462,3 +462,9 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-12-03 19:53 | Pushed `agents/2026-12-03-linear-positions`, opened PR #39 (P-175) | PR #39 | Done |
 | 2026-12-03 19:55 | Recorded P-179 (connectivity) and P-180, P-181 (android), all approved; P-175 done; evening Boss update | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md` | Done |
 | 2026-12-03 19:51 | PR #39 checks green (typecheck, lint, vitest; run 47166475997) | PR #39 | Done |
+| 2026-12-04 08:41 | Boss morning cycle: fetched repo, no new merges, PR comments or human replies since 2026-12-03 evening | — | Done |
+| 2026-12-04 08:45 | Briefed security-guardian and product-ux (AUDIT); performance-engineer (IMPLEMENT P-177, P-178b) on branches `agents/2026-12-04-candle-cache` and `agents/2026-12-04-chart-cache-key` | — | Done |
+| 2026-12-04 08:55 | Decision: P-177 candle cache cap raised 300 → 800 so a full scan fits (no extra refetch) | `mobile/src/lab/candles.ts` (via performance-engineer) | Done |
+| 2026-12-04 09:00 | qa-tester review: P-177 PASS, P-178b PASS | — | Done |
+| 2026-12-04 09:03 | Rebased both branches onto `agents/2026-11-23-pr-checks` (stacked on #5; ACTION_LOG conflicts kept both sides), pushed, opened PR #40 (P-177) and #41 (P-178b) | PR #40, #41 | Done |
+| 2026-12-04 09:08 | Recorded P-182..P-190: P-182, P-183 needs-human; P-184..P-190 approved; P-177 done; P-178 (b) done; morning Boss update | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md` | Done |

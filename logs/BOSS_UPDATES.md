@@ -601,3 +601,36 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - P-181: Android widget stops showing a frozen clock time as live; shows session hours instead. With P-023 / P-053.
 
 **Next:** confirm checks on #39; one PR next cycle (P-178b or P-177). Next audit: security-guardian + product-ux.
+
+## 2026-12-04 morning
+
+**Still blocked locally:** there is no npm registry here, so typecheck, lint and vitest run only in PR checks. No replies, merges or comments since last night. 38 agent PRs are open; this cycle opened two.
+
+**Waiting for you**
+1. **P-182 (new): anyone can push a fake "Kesefly update" onto Android phones.** The APK is signed with the public React Native debug key, so a fake APK installs over the real app with no warning and can read the saved session, the AI key and all your money data. **Recommendation: yes, soon.** Create a private signing key, keep it as a GitHub secret, and reinstall once.
+2. **P-159: "Forgot password" can hand someone your login.** **Recommendation: yes** (a 6-digit code in the app). **Today:** check the Site URL in Supabase → Auth → URL Configuration, or hide "Forgot password".
+3. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** 36 checked fixes are stacked on it.
+4. **P-183 (new): "share my numbers" stays on when you switch AI company.** Your income, debt and holdings, plus old chat history, then go to the new company without you asking again. **Recommendation: yes** (consent per company, ask before sending an old chat).
+5. **P-173, and P-160 + P-161 + P-174 part 1** (read times visible in chat; sign-out leftovers). **Recommendation: yes.**
+6. **Still open, recommendations unchanged:** P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-177: Lab and stock caches no longer grow without limit. Expired entries are dropped, the Lab cache is capped at 800 (one full scan fits, so no extra fetches) and the stock caches at 300. [#40](https://github.com/ShaharYani137/Kesefly/pull/40). qa-tester PASS (bun 6/6 new, 32/32 existing). Waiting for PR checks.
+- P-178b: the Stocks portfolio chart redraws after a ₪/$ switch or a rate change. [#41](https://github.com/ShaharYani137/Kesefly/pull/41). qa-tester PASS (bun 5/5). Waiting for PR checks.
+- From before: #5–#39.
+
+**Security**
+- P-182 (medium): public debug signing key on the release APK. Needs you.
+- P-183 (low–medium, privacy): AI data-sharing consent carries over to a new provider. Needs you.
+- P-184 (low): `.gitignore` misses `.env` files and keystores. Approved.
+
+**Approved since last update**
+- P-184: ignore `.env*` (except `.env.example`), `*.keystore` and `supabase/.temp/`.
+- P-185: when the chat list fails to load, it shows "Try again" instead of asking an existing user to pick a new @username. Cancel added to the profile editor.
+- P-186: chat search finds full names, names with apostrophes and parts of a name, and an old error clears.
+- P-187: no more "Good night" as a hello at 21:00–05:00 (EN + HE).
+- P-188: the day-trading lesson explains how frequent trading is taxed in Israel and the US (education, not advice).
+- P-189: chat rows read "3 unread", the last message and the time to screen readers.
+- P-190: the Stocks chart's screen-reader label is a readable name, not an internal key.
+
+**Next:** confirm checks on #40 and #41. One or two PRs next cycle (P-184, P-187). Next audit: connectivity-engineer + qa.
