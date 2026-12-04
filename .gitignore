@@ -5,3 +5,15 @@ mobile/.claude/settings.local.json
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# Secrets: env files anywhere in the repo (templates stay tracked)
+.env
+.env.*
+!.env.example
+
+# Signing keys
+*.keystore
+*.jks
+
+# Supabase CLI local state
+supabase/.temp/
