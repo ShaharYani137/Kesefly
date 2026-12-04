@@ -648,8 +648,8 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 6. **Still open, recommendations unchanged:** P-173; P-160 + P-161 + P-174 part 1; P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
 
 **Done (awaiting your merge)**
-- P-184: `.env` files, keystores and `supabase/.temp/` can no longer be committed by accident; `.env.example` stays tracked. [#42](https://github.com/ShaharYani137/Kesefly/pull/42). qa-tester PASS.
-- P-187: Home says "Good evening" / "ערב טוב" until midnight and "Hi" / "היי" after, never "Good night". [#43](https://github.com/ShaharYani137/Kesefly/pull/43). qa-tester PASS (bun 2/2); full checks run in the PR.
+- P-184: `.env` files, keystores and `supabase/.temp/` can no longer be committed by accident; `.env.example` stays tracked. [#42](https://github.com/ShaharYani137/Kesefly/pull/42). qa-tester PASS. PR checks green.
+- P-187: Home says "Good evening" / "ערב טוב" until midnight and "Hi" / "היי" after, never "Good night". [#43](https://github.com/ShaharYani137/Kesefly/pull/43). qa-tester PASS (bun 2/2). PR checks green.
 - From before: #5–#41.
 
 **Security**
