@@ -678,8 +678,8 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 7. **Still open, recommendations unchanged:** P-173; P-160 + P-161 + P-174 part 1; P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
 
 **Done (awaiting your merge)**
-- P-189: chat list rows read "3 unread messages", the last message and the time to VoiceOver/TalkBack (EN + HE); "@name" chats no longer show an "@" avatar. [#44](https://github.com/ShaharYani137/Kesefly/pull/44). qa-tester PASS (bun 7/7).
-- P-190: the Stocks portfolio chart reads "Portfolio value chart" / "גרף שווי התיק" to screen readers instead of an internal key. [#45](https://github.com/ShaharYani137/Kesefly/pull/45). qa-tester PASS. Stacked on #41.
+- P-189: chat list rows read "3 unread messages", the last message and the time to VoiceOver/TalkBack (EN + HE); "@name" chats no longer show an "@" avatar. [#44](https://github.com/ShaharYani137/Kesefly/pull/44). qa-tester PASS (bun 7/7). PR checks green.
+- P-190: the Stocks portfolio chart reads "Portfolio value chart" / "גרף שווי התיק" to screen readers instead of an internal key. [#45](https://github.com/ShaharYani137/Kesefly/pull/45). qa-tester PASS. PR checks green. Stacked on #41.
 - From before: #5–#43.
 
 **Security**
