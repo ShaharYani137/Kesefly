@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { chatAvailable, type Conversation, getMyProfile, listConversations, myUserId, type Profile } from '@/chat/api';
+import { chatRowLabel } from '@/chat/labels';
 import { subscribeMessages } from '@/chat/realtime';
 import { fill, useApp } from '@/state/app-store';
 import { useAuth } from '@/state/auth';
@@ -121,11 +122,12 @@ export default function ChatsScreen() {
               {chats.map((c, i) => {
                 const title = c.is_group ? (c.title ?? s.chat.group) : c.peer_name || (c.peer_username ? `@${c.peer_username}` : '?');
                 const preview = c.last_body ? (c.last_sender === me ? `${s.chat.you}: ${c.last_body}` : c.last_body) : c.is_group ? fill(s.chat.members, { n: c.member_count }) : '';
+                const time = chatTime(c.last_at, lang, s.chat);
                 return (
                   <Pressable
                     key={c.id}
                     accessibilityRole="button"
-                    accessibilityLabel={c.unread ? `${title}, ${c.unread}` : title}
+                    accessibilityLabel={chatRowLabel({ title, unread: c.unread, preview, time }, s.chat.unreadA11y)}
                     onPress={() => router.push({ pathname: '/chats/[id]', params: { id: c.id, title } })}
                     style={({ pressed }) => ({
                       flexDirection: 'row',
@@ -147,7 +149,7 @@ export default function ChatsScreen() {
                           {!c.is_group && isVerified(c.peer_username) ? <VerifiedBadge /> : null}
                         </Row>
                         <Txt variant="caption" style={{ color: c.unread ? colors.accent : colors.textSecondary }}>
-                          {chatTime(c.last_at, lang, s.chat)}
+                          {time}
                         </Txt>
                       </Row>
                       <Row style={{ gap: 8 }}>

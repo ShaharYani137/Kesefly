@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, TextInput, View } from 'react-native';
 
 import { ChatError, type Profile, saveProfile, USERNAME_RE } from '@/chat/api';
+import { avatarInitial } from '@/chat/labels';
 import { useApp } from '@/state/app-store';
 import { useAuth } from '@/state/auth';
 import { Button, Card, Icon, Txt } from '@/ui/components';
@@ -39,7 +40,7 @@ export function VerifiedBadge({ size = 16 }: { size?: number }) {
 
 export function ChatAvatar({ name, group, size = 44 }: { name: string; group?: boolean; size?: number }) {
   const { colors } = useTokens();
-  const letter = name.trim().charAt(0).toUpperCase() || '?';
+  const letter = avatarInitial(name);
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
       {group ? (
