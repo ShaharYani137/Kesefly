@@ -707,8 +707,8 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 7. **Still open, recommendations unchanged:** P-173; P-160 + P-161 + P-174 part 1; P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
 
 **Done (awaiting your merge)**
-- P-197: Helper keeps your typed question if you tap Send while it is still answering; dimmed Send buttons (Helper, AI chat, chat room) are really disabled, so screen readers say "dimmed". [#46](https://github.com/ShaharYani137/Kesefly/pull/46). qa-tester PASS.
-- P-200: chat list rows also say "Verified account" / "חשבון מאומת" when the badge shows. [#47](https://github.com/ShaharYani137/Kesefly/pull/47). qa-tester PASS (bun 9/9). Stacked on #44.
+- P-197: Helper keeps your typed question if you tap Send while it is still answering; dimmed Send buttons (Helper, AI chat, chat room) are really disabled, so screen readers say "dimmed". [#46](https://github.com/ShaharYani137/Kesefly/pull/46). qa-tester PASS. PR checks green.
+- P-200: chat list rows also say "Verified account" / "חשבון מאומת" when the badge shows. [#47](https://github.com/ShaharYani137/Kesefly/pull/47). qa-tester PASS (bun 9/9). PR checks green. Stacked on #44.
 - From before: #5–#45.
 
 **Approved since last update**
