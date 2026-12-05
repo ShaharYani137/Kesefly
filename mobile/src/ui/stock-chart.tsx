@@ -24,9 +24,12 @@ const DASH = 3000;
 /**
  * `load` replaces the Yahoo history fetch (the portfolio chart passes its own series).
  * `ranges` limits the range buttons. `tone` = 'hero' draws on the dark brand surface.
+ * `label` is the screen-reader name of the chart; it defaults to `symbol`, so callers whose
+ * `symbol` is a cache key rather than a ticker (the portfolio chart) must pass one.
  */
 export function StockChart({
   symbol,
+  label,
   currency,
   load,
   ranges = Object.keys(RANGES) as RangeKey[],
@@ -35,6 +38,7 @@ export function StockChart({
   tone = 'default',
 }: {
   symbol: string;
+  label?: string;
   currency: string;
   load?: (r: RangeKey) => Promise<HistoryPoint[]>;
   ranges?: RangeKey[];
@@ -133,7 +137,7 @@ export function StockChart({
         onResponderRelease={() => setScrub(null)}
         onResponderTerminate={() => setScrub(null)}
         accessible
-        accessibilityLabel={shown ? `${symbol} ${formatPrice(shown.close, currency, lang)}` : symbol}>
+        accessibilityLabel={shown ? `${label ?? symbol} ${formatPrice(shown.close, currency, lang)}` : (label ?? symbol)}>
         {geo ? (
           <Svg width={width} height={H}>
             <Defs>
