@@ -173,6 +173,8 @@ function OfflineHelper({ onClaude }: { onClaude?: () => void }) {
   }, [q, ask]);
 
   const send = () => {
+    // While an answer is still coming, keep the typed question instead of erasing it.
+    if (busy) return;
     ask(draft);
     setDraft('');
   };
@@ -296,7 +298,7 @@ function OfflineHelper({ onClaude }: { onClaude?: () => void }) {
             />
             {/* Send icon mirrors in RTL (M3 layout.md). Dimmed when there is nothing to send. */}
             <View style={{ transform: [{ scaleX: isRTL ? -1 : 1 }], opacity: busy || !draft.trim() ? 0.4 : 1 }}>
-              <IconButton sf="arrow.up" md="send" tone="filled" label={s.helper.send} onPress={send} />
+              <IconButton sf="arrow.up" md="send" tone="filled" label={s.helper.send} onPress={send} disabled={busy || !draft.trim()} />
             </View>
           </Pressable>
         </View>

@@ -86,12 +86,15 @@ export function IconButton({
   label,
   onPress,
   tone = 'plain',
+  disabled = false,
 }: {
   sf: SFSymbol;
   md: AndroidSymbol;
   label: string;
   onPress: () => void;
   tone?: 'plain' | 'tonal' | 'filled';
+  /** Blocks presses and tells screen readers the button is dimmed. Callers keep their own dimmed look. */
+  disabled?: boolean;
 }) {
   const { colors } = useTokens();
   const bg = tone === 'filled' ? colors.accent : tone === 'tonal' ? colors.accentSoft : 'transparent';
@@ -100,6 +103,8 @@ export function IconButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       hitSlop={4}
       android_ripple={{ color: colors.fill, borderless: true }}
