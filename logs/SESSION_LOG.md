@@ -512,3 +512,12 @@ One section per working session. Newest at bottom.
   - approved: P-184…P-190.
   - Raised the P-177 candle cache cap to 800 so a full scan doesn't refetch.
 - **Next steps:** confirm checks on #40 and #41; next cycle P-184 and P-187; next audit connectivity-engineer + qa-tester.
+
+## Session 34 — 2026-12-05 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** morning Boss cycle: check what changed, audit with security-guardian and ios-specialist, decide on proposals, implement P-189 and P-190, write the log.
+- **Work done:** no human replies, comments or merges since last night.
+  - P-189 → PR #44 (on #5) and P-190 → PR #45 (on #41). qa-tester PASS on both.
+  - Audits produced P-196…P-199. P-200 came out of the P-189 review.
+- **Decisions:** needs-human P-196 (PIN change without old PIN). Approved P-197…P-200.
+- **Next steps:** confirm checks on #44 and #45; next cycle P-197 and P-200; next audit connectivity-engineer + performance-engineer.

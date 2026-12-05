@@ -475,3 +475,8 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-12-04 20:02 | Pushed both branches, opened PR #42 (P-184) and #43 (P-187); rebased onto `agents/2026-11-23-pr-checks` (stacked on #5, ACTION_LOG conflicts kept both sides) and force-pushed | PR #42, #43 | Done |
 | 2026-12-04 20:06 | Recorded P-191..P-195: P-191, P-192 needs-human (session handling); P-193..P-195 approved; P-184, P-187 done; evening Boss update | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md` | Done |
 | 2026-12-04 20:12 | PR #42 and #43 checks green (typecheck, lint, vitest) | PR #42, #43 | Done |
+| 2026-12-05 08:42 | Boss morning cycle start: fetched repo; no human replies, comments or merges since 2026-12-04 evening | — | Done |
+| 2026-12-05 08:45 | Briefed security-guardian + ios-specialist (AUDIT) and product-ux (IMPLEMENT P-189, P-190) in parallel worktrees | — | Done |
+| 2026-12-05 08:55 | qa-tester review: P-189 (2e251c8) PASS, P-190 (9127aa7) PASS | — | Done |
+| 2026-12-05 08:58 | Pushed `agents/2026-12-05-chat-row-a11y` (on #5) and `agents/2026-12-05-chart-label` (on #41); opened PR #44 (P-189) and #45 (P-190) | PR #44, #45 | Done |
+| 2026-12-05 09:02 | Recorded P-196..P-200: P-196 needs-human (PIN change, app lock); P-197..P-200 approved; P-189, P-190 done; morning Boss update; Session 34 entry | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |

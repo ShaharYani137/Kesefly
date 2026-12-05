@@ -663,3 +663,32 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - All three go on top of #13 (P-055).
 
 **Next:** one or two PRs next cycle (P-189, P-190). Next audit: security-guardian + ios-specialist.
+
+## 2026-12-05 morning
+
+**Still blocked locally:** there is no npm registry here, so typecheck, lint and vitest run only in PR checks. No replies, merges or comments since last night. 42 agent PRs are open; this cycle opened two.
+
+**Waiting for you**
+1. **P-182: anyone can push a fake "Kesefly update" onto Android phones** (public debug signing key). **Recommendation: yes, soon.**
+2. **P-159: "Forgot password" can hand someone your login.** **Recommendation: yes.** Check the Site URL in Supabase → Auth → URL Configuration, or hide "Forgot password".
+3. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** 40 checked fixes are stacked on it.
+4. **P-196 (new): someone holding your unlocked phone can change your Kesefly PIN without knowing the old one.** The Change PIN screen also never re-locks if you walk away from it. **Recommendation: yes:** ask for the current PIN (with Cancel), re-lock that screen like the rest of the app, and ask for the PIN before making auto-lock longer. It can ship with P-017 and P-152.
+5. **P-191 + P-192: chat can say "Sign in again" when you are still signed in.** **Recommendation: yes**, with P-054. First confirm in Supabase → Auth → Sessions how long a used refresh token stays valid.
+6. **P-183: "share my numbers" stays on when you switch AI company.** **Recommendation: yes.**
+7. **Still open, recommendations unchanged:** P-173; P-160 + P-161 + P-174 part 1; P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-189: chat list rows read "3 unread messages", the last message and the time to VoiceOver/TalkBack (EN + HE); "@name" chats no longer show an "@" avatar. [#44](https://github.com/ShaharYani137/Kesefly/pull/44). qa-tester PASS (bun 7/7).
+- P-190: the Stocks portfolio chart reads "Portfolio value chart" / "גרף שווי התיק" to screen readers instead of an internal key. [#45](https://github.com/ShaharYani137/Kesefly/pull/45). qa-tester PASS. Stacked on #41.
+- From before: #5–#43.
+
+**Security**
+- P-196 (low–medium): PIN can be changed without the old PIN. Needs you.
+
+**Approved since last update**
+- P-197: Helper keeps your typed question if you tap Send while it is still answering; dimmed Send buttons are really disabled for screen readers.
+- P-198: number rows (Lab, Tax, Compare) stack label over value at very large text sizes instead of hiding the label.
+- P-199: chat input box grows with large text (about 4 lines).
+- P-200: chat row label also says "Verified" when the badge shows.
+
+**Next:** one or two PRs next cycle (P-197, P-200). Next audit: connectivity-engineer + performance-engineer.
