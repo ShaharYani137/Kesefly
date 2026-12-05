@@ -481,3 +481,8 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-12-05 08:58 | Pushed `agents/2026-12-05-chat-row-a11y` (on #5) and `agents/2026-12-05-chart-label` (on #41); opened PR #44 (P-189) and #45 (P-190) | PR #44, #45 | Done |
 | 2026-12-05 09:02 | Recorded P-196..P-200: P-196 needs-human (PIN change, app lock); P-197..P-200 approved; P-189, P-190 done; morning Boss update; Session 34 entry | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
 | 2026-12-05 09:05 | PR #44 and #45 checks green (typecheck, lint, vitest) | PR #44, #45 | Done |
+| 2026-12-05 19:41 | Boss evening cycle start: fetched repo; no human replies, comments or merges since this morning (main still a69a977) | — | Done |
+| 2026-12-05 19:45 | Briefed connectivity-engineer + performance-engineer (AUDIT), ios-specialist (IMPLEMENT P-197) and product-ux (IMPLEMENT P-200) in parallel worktrees | — | Done |
+| 2026-12-05 19:55 | qa-tester review: P-197 (283e368) PASS, P-200 (ab2b41f) PASS | — | Done |
+| 2026-12-05 19:57 | Pushed `agents/2026-12-05-send-guard` (on #5) and `agents/2026-12-05-verified-label` (on #44); opened PR #46 (P-197) and #47 (P-200) | PR #46, #47 | Done |
+| 2026-12-05 20:00 | Recorded P-201..P-203 (all approved); P-197, P-200 done; evening Boss update; Session 35 entry | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |

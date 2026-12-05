@@ -692,3 +692,28 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - P-200: chat row label also says "Verified" when the badge shows.
 
 **Next:** one or two PRs next cycle (P-197, P-200). Next audit: connectivity-engineer + performance-engineer.
+
+## 2026-12-05 evening
+
+**Still blocked locally:** there is no npm registry here, so typecheck, lint and vitest run only in PR checks. No replies, merges or comments since this morning. 44 agent PRs are open; this cycle opened two.
+
+**Waiting for you**
+1. **P-182: anyone can push a fake "Kesefly update" onto Android phones** (public debug signing key). **Recommendation: yes, soon.**
+2. **P-159: "Forgot password" can hand someone your login.** **Recommendation: yes.** Check the Site URL in Supabase → Auth → URL Configuration, or hide "Forgot password".
+3. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** 42 checked fixes are stacked on it.
+4. **P-196: someone holding your unlocked phone can change your Kesefly PIN without the old one.** **Recommendation: yes**, with P-017 and P-152.
+5. **P-191 + P-192: chat can say "Sign in again" when you are still signed in.** **Recommendation: yes**, with P-054. First confirm in Supabase → Auth → Sessions how long a used refresh token stays valid.
+6. **P-183: "share my numbers" stays on when you switch AI company.** **Recommendation: yes.**
+7. **Still open, recommendations unchanged:** P-173; P-160 + P-161 + P-174 part 1; P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-197: Helper keeps your typed question if you tap Send while it is still answering; dimmed Send buttons (Helper, AI chat, chat room) are really disabled, so screen readers say "dimmed". [#46](https://github.com/ShaharYani137/Kesefly/pull/46). qa-tester PASS.
+- P-200: chat list rows also say "Verified account" / "חשבון מאומת" when the badge shows. [#47](https://github.com/ShaharYani137/Kesefly/pull/47). qa-tester PASS (bun 9/9). Stacked on #44.
+- From before: #5–#45.
+
+**Approved since last update**
+- P-201: Israeli funds' charts and stats are wrong: the app always gets ~1 month of fund prices, so a flat day can show +100% on the 1D portfolio chart and 1-month figures are shown as yearly. Fix: cut fund data to the range and show "—" where there isn't enough history.
+- P-202: holding editor shows only the newest 10 records as editable and redraws one card per keystroke (faster after big CSV imports).
+- P-203: Lab journal shows the newest 50 trades with "Show more"; lighter flag icons.
+
+**Next:** one or two PRs next cycle (P-198, P-201). Next audit: security-guardian + android-specialist.

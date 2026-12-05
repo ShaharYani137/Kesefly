@@ -521,3 +521,12 @@ One section per working session. Newest at bottom.
   - Audits produced P-196…P-199. P-200 came out of the P-189 review.
 - **Decisions:** needs-human P-196 (PIN change without old PIN). Approved P-197…P-200.
 - **Next steps:** confirm checks on #44 and #45; next cycle P-197 and P-200; next audit connectivity-engineer + performance-engineer.
+
+## Session 35 — 2026-12-05 (branch `agents/boss-log`, scheduled Boss evening cycle)
+
+- **Goal:** evening Boss cycle: check what changed, audit with connectivity-engineer and performance-engineer, decide on proposals, implement P-197 and P-200, write the log.
+- **Work done:** no human replies, comments or merges since this morning.
+  - P-197 → PR #46 (on #5) and P-200 → PR #47 (on #44). qa-tester PASS on both.
+  - Audits produced P-201 (fund history range), P-202 (holding editor), P-203 (Lab journal / flag).
+- **Decisions:** approved P-201…P-203. No new needs-human items.
+- **Next steps:** confirm checks on #46 and #47; next cycle P-198 and P-201; next audit security-guardian + android-specialist.
