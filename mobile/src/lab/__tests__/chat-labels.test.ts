@@ -6,6 +6,8 @@ import { CHAT } from '@/i18n/chat';
 
 const en = CHAT.en.chat.unreadA11y;
 const he = CHAT.he.chat.unreadA11y;
+const verifiedEn = CHAT.en.chat.verified;
+const verifiedHe = CHAT.he.chat.verified;
 
 describe('avatarInitial', () => {
   it('uses the first letter, upper-cased', () => {
@@ -41,5 +43,17 @@ describe('chatRowLabel', () => {
   });
   it('leaves out unread and empty preview', () => {
     expect(chatRowLabel({ title: '@shasha', unread: 0, preview: '', time: 'Yesterday' }, en)).toBe('@shasha, Yesterday');
+  });
+  it('reads "Verified account" right after the title when the badge is shown (EN and HE)', () => {
+    expect(chatRowLabel({ title: '@shasha', verified: verifiedEn, unread: 2, preview: 'Hi', time: '09:30' }, en)).toBe(
+      '@shasha, Verified account, 2 unread messages, Hi, 09:30',
+    );
+    expect(chatRowLabel({ title: 'שושה', verified: verifiedHe, unread: 1, preview: 'שלום', time: '09:30' }, he)).toBe(
+      'שושה, חשבון מאומת, הודעה אחת שלא נקראה, שלום, 09:30',
+    );
+  });
+  it('leaves out the verified text when no badge is shown', () => {
+    expect(chatRowLabel({ title: 'Dana', verified: undefined, unread: 0, preview: 'Hey', time: '14:05' }, en)).toBe('Dana, Hey, 14:05');
+    expect(chatRowLabel({ title: 'Dana', verified: '', unread: 0, preview: 'Hey', time: '14:05' }, en)).toBe('Dana, Hey, 14:05');
   });
 });

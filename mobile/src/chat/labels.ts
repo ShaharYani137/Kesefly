@@ -16,10 +16,16 @@ export function unreadText(n: number, labels: { one: string; many: string }): st
 
 /**
  * Full screen-reader label for a row in the chats list:
- * title, unread count (if any), last message preview (if any), time.
+ * title, "Verified account" (only when the row shows the verified badge),
+ * unread count (if any), last message preview (if any), time.
+ * `verified` is the translated badge text; pass it only when the badge is visible.
  */
-export function chatRowLabel(row: { title: string; unread: number; preview: string; time: string }, labels: { one: string; many: string }): string {
+export function chatRowLabel(
+  row: { title: string; verified?: string; unread: number; preview: string; time: string },
+  labels: { one: string; many: string },
+): string {
   const parts = [row.title];
+  if (row.verified) parts.push(row.verified);
   if (row.unread > 0) parts.push(unreadText(row.unread, labels));
   if (row.preview) parts.push(row.preview);
   if (row.time) parts.push(row.time);

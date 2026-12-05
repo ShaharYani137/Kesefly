@@ -123,11 +123,12 @@ export default function ChatsScreen() {
                 const title = c.is_group ? (c.title ?? s.chat.group) : c.peer_name || (c.peer_username ? `@${c.peer_username}` : '?');
                 const preview = c.last_body ? (c.last_sender === me ? `${s.chat.you}: ${c.last_body}` : c.last_body) : c.is_group ? fill(s.chat.members, { n: c.member_count }) : '';
                 const time = chatTime(c.last_at, lang, s.chat);
+                const verified = !c.is_group && isVerified(c.peer_username);
                 return (
                   <Pressable
                     key={c.id}
                     accessibilityRole="button"
-                    accessibilityLabel={chatRowLabel({ title, unread: c.unread, preview, time }, s.chat.unreadA11y)}
+                    accessibilityLabel={chatRowLabel({ title, verified: verified ? s.chat.verified : undefined, unread: c.unread, preview, time }, s.chat.unreadA11y)}
                     onPress={() => router.push({ pathname: '/chats/[id]', params: { id: c.id, title } })}
                     style={({ pressed }) => ({
                       flexDirection: 'row',
@@ -146,7 +147,7 @@ export default function ChatsScreen() {
                           <Txt variant="headline" numberOfLines={1} style={{ flexShrink: 1 }}>
                             {title}
                           </Txt>
-                          {!c.is_group && isVerified(c.peer_username) ? <VerifiedBadge /> : null}
+                          {verified ? <VerifiedBadge /> : null}
                         </Row>
                         <Txt variant="caption" style={{ color: c.unread ? colors.accent : colors.textSecondary }}>
                           {time}
