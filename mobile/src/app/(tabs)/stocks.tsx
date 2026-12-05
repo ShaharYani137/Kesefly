@@ -11,7 +11,7 @@ import { ActivityIndicator, Pressable, RefreshControl, View } from 'react-native
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { formatPrice, formatSigned, MARKET_TILES, type Quote } from '@/engine/stocks';
+import { formatPrice, formatSigned, MARKET_TILES, portfolioChartKey, type Quote } from '@/engine/stocks';
 import { fill, useApp } from '@/state/app-store';
 import { usePortfolio } from '@/state/portfolio';
 import { Donut, Sparkline } from '@/ui/charts';
@@ -352,7 +352,7 @@ function PortfolioHero({ pf }: { pf: ReturnType<typeof usePortfolio> }) {
         ) : null}
       </View>
       {pf.rows.some((r) => r.quote) ? (
-        <StockChart symbol={`portfolio:${pf.rows.map((r) => `${r.symbol}x${r.shares}`).join(',')}`} currency={pf.cur} load={pf.history} ranges={['1W', '1M', '6M', '1Y']} initial="1M" height={130} tone="hero" />
+        <StockChart symbol={portfolioChartKey(pf.rows, pf.cur, pf.rate)} label={s.stock.portfolioChartLabel} currency={pf.cur} load={pf.history} ranges={['1W', '1M', '6M', '1Y']} initial="1M" height={130} tone="hero" />
       ) : null}
       <View style={{ height: 0.5, backgroundColor: 'rgba(255,255,255,0.2)' }} />
       <Txt variant="footnote" style={{ color: muted }}>

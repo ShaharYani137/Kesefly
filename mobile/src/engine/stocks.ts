@@ -378,6 +378,19 @@ export function convert(v: number, from: string, to: string, usdIls: number | nu
   return v;
 }
 
+/**
+ * Cache key for the portfolio hero chart. StockChart caches its series by this key, so the key
+ * must change whenever the converted line would: the holdings, the display currency and the
+ * USD/ILS rate used by `convert`.
+ *
+ * Design decision: the rate is rounded to 4 decimals so tiny float noise between refreshes does
+ * not refetch the chart; a change at the 4th decimal moves the line by less than 0.01%.
+ */
+export function portfolioChartKey(rows: { symbol: string; shares: number }[], cur: string, usdIls: number | null): string {
+  const rate = usdIls ? usdIls.toFixed(4) : '-';
+  return `portfolio:${rows.map((r) => `${r.symbol}x${r.shares}`).join(',')}|${cur}|${rate}`;
+}
+
 /** Market overview tiles: indices, the shekel, gold, bitcoin, fear gauge. */
 export const MARKET_TILES = ['^GSPC', '^IXIC', '^DJI', '^TA125.TA', 'ILS=X', 'GC=F', 'BTC-USD', '^VIX'] as const;
 
