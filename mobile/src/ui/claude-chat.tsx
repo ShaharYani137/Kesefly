@@ -383,7 +383,7 @@ export function ClaudeChat({ onOffline }: { onOffline: () => void }) {
               <IconButton sf="stop.fill" md="stop" tone="filled" label={s.ai.stop} onPress={() => abort.current?.abort()} />
             ) : (
               <View style={{ transform: [{ scaleX: isRTL ? -1 : 1 }], opacity: draft.trim() ? 1 : 0.4 }}>
-                <IconButton sf="arrow.up" md="send" tone="filled" label={s.ai.send} onPress={send} />
+                <IconButton sf="arrow.up" md="send" tone="filled" label={s.ai.send} onPress={send} disabled={!draft.trim()} />
               </View>
             )}
           </Pressable>

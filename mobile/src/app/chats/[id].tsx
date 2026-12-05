@@ -293,7 +293,7 @@ export default function ChatRoomScreen() {
             />
             {/* The send arrow points the reading direction: mirrored in Hebrew. */}
             <View style={{ transform: [{ scaleX: isRTL ? -1 : 1 }], opacity: draft.trim() ? 1 : 0.4 }}>
-              <IconButton sf="arrow.up" md="send" tone="filled" label={s.chat.send} onPress={send} />
+              <IconButton sf="arrow.up" md="send" tone="filled" label={s.chat.send} onPress={send} disabled={!draft.trim()} />
             </View>
           </Pressable>
         </View>
