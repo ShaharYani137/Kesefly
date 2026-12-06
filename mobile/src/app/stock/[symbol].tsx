@@ -12,7 +12,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { ago, getSymbolNews, type MarketEvent } from '@/engine/news';
-import { formatPrice, formatSigned, getHistory, getQuote, type HistoryPoint, type Quote, seriesStats, StockError } from '@/engine/stocks';
+import { formatPrice, formatSigned, getQuote, getRangedHistory, type Quote, type RangedHistory, seriesStats, StockError } from '@/engine/stocks';
 import { fill, useApp } from '@/state/app-store';
 import { usePortfolio } from '@/state/portfolio';
 import { Appear, Button, Card, ChangeBadge, CountUp, Icon, IconButton, Pill, Row, Screen, SectionHeader, SymbolBadge, Txt } from '@/ui/components';
@@ -36,7 +36,7 @@ export default function StockPage() {
   const pf = usePortfolio();
   const [q, setQ] = useState<Quote | null>(null);
   const [err, setErr] = useState<StockError['code'] | null>(null);
-  const [year, setYear] = useState<HistoryPoint[] | null>(null);
+  const [hist, setHist] = useState<RangedHistory | null>(null);
   const [news, setNews] = useState<MarketEvent[] | null>(null);
   const [adding, setAdding] = useState(false);
 
@@ -45,9 +45,9 @@ export default function StockPage() {
     getQuote(symbol, true)
       .then((x) => alive && setQ(x))
       .catch((e) => alive && setErr(e instanceof StockError ? e.code : 'network'));
-    getHistory(symbol, '1Y')
-      .then((x) => alive && setYear(x))
-      .catch(() => alive && setYear([]));
+    getRangedHistory(symbol, '1Y')
+      .then((x) => alive && setHist(x))
+      .catch(() => alive && setHist({ points: [], partial: true }));
     getSymbolNews(symbol, 6, lang).then((x) => alive && setNews(x));
     return () => {
       alive = false;
@@ -56,8 +56,11 @@ export default function StockPage() {
 
   const watching = watchlist.includes(symbol);
   const pos = pf.rows.find((r) => r.symbol === symbol);
-  const stats = year && year.length > 2 ? seriesStats(year) : null;
-  const rangePos = q && q.yearHigh > q.yearLow ? (q.price - q.yearLow) / (q.yearHigh - q.yearLow) : 0.5;
+  const year = hist?.points ?? null;
+  // Yearly figures only from data that covers about a year (funds: Maya has about a month).
+  const stats = hist && !hist.partial && hist.points.length > 2 ? seriesStats(hist.points) : null;
+  const yearRange = q && q.yearHigh != null && q.yearLow != null ? { high: q.yearHigh, low: q.yearLow } : null;
+  const rangePos = q && yearRange && yearRange.high > yearRange.low ? (q.price - yearRange.low) / (yearRange.high - yearRange.low) : 0.5;
   const name = s.stocks.names[symbol] ?? s.market.tiles[symbol as keyof typeof s.market.tiles] ?? q?.name ?? '';
 
   const toggleWatch = () => {
@@ -98,7 +101,7 @@ export default function StockPage() {
                 {formatSigned(q.change, q.currency, lang)}
               </Txt>
               <Txt variant="footnote" color="textSecondary" style={{ flex: 1 }}>
-                {new Date(q.time).toLocaleString(lang === 'he' ? 'he-IL' : 'en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                {q.time ? new Date(q.time).toLocaleString(lang === 'he' ? 'he-IL' : 'en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}
               </Txt>
             </Row>
           </View>
@@ -121,15 +124,17 @@ export default function StockPage() {
           {year && year.length > 5 ? (
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {PERF.map((p) => {
+                // A dash when the data does not reach back far enough (allowing ~10% for holidays).
+                const enough = year.length - 1 >= Math.round(p.days * 0.9);
                 const i = Math.max(0, year.length - 1 - p.days);
-                const ch = year[year.length - 1].close / year[i].close - 1;
+                const ch = enough ? year[year.length - 1].close / year[i].close - 1 : null;
                 return (
                   <View key={p.key} style={{ flex: 1, backgroundColor: colors.card, borderRadius: Metrics.cardRadius, padding: 10, alignItems: 'center', gap: 2 }}>
                     <Txt variant="caption" color="textSecondary">
                       {p.key}
                     </Txt>
-                    <Txt variant="subhead" style={{ color: ch >= 0 ? colors.positive : colors.danger, writingDirection: 'ltr', fontFamily: Fonts.semibold }}>
-                      {formatSigned(ch, 'USD', lang, true)}
+                    <Txt variant="subhead" style={{ color: ch === null ? colors.textSecondary : ch >= 0 ? colors.positive : colors.danger, writingDirection: 'ltr', fontFamily: Fonts.semibold }}>
+                      {ch === null ? '—' : formatSigned(ch, 'USD', lang, true)}
                     </Txt>
                   </View>
                 );
@@ -138,7 +143,8 @@ export default function StockPage() {
           ) : null}
 
           {/* ---------- Insight ---------- */}
-          {stats ? (
+          {/* Only with a real 52-week range: without one, the range position would be a made-up 50%. */}
+          {stats && yearRange ? (
             <Card tone="accent">
               <Row>
                 <Icon sf="sparkles" md="auto_awesome" color={colors.onAccentSoft} />
@@ -167,25 +173,29 @@ export default function StockPage() {
             <Stat label={s.stock.dayRange} value={`${formatPrice(q.low, q.currency, lang)} – ${formatPrice(q.high, q.currency, lang)}`} />
             {q.volume ? <Stat label={s.stock.volume} value={new Intl.NumberFormat(lang === 'he' ? 'he-IL' : 'en-US', { notation: 'standard' }).format(q.volume)} /> : null}
             {q.exchange ? <Stat label={s.stock.exchange} value={q.exchange} /> : null}
-            <View style={{ gap: 6, paddingTop: 4 }}>
-              <Txt variant="subhead" color="textSecondary">
-                {s.stock.yearRange}
-              </Txt>
-              {/* Range bar: low at left, high at right, marker = today. Stays LTR like other charts. */}
-              <View style={{ direction: 'ltr', gap: 4 }}>
-                <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.fill }}>
-                  <View style={{ position: 'absolute', left: `${Math.min(97, Math.max(0, rangePos * 100))}%`, top: -4, width: 14, height: 14, borderRadius: 7, backgroundColor: colors.accent, borderWidth: 2, borderColor: colors.card }} />
-                </View>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Txt variant="caption" color="textSecondary" style={{ writingDirection: 'ltr', textAlign: 'left' }}>
-                    {formatPrice(q.yearLow, q.currency, lang)}
-                  </Txt>
-                  <Txt variant="caption" color="textSecondary" style={{ writingDirection: 'ltr', textAlign: 'right' }}>
-                    {formatPrice(q.yearHigh, q.currency, lang)}
-                  </Txt>
+            {yearRange ? (
+              <View style={{ gap: 6, paddingTop: 4 }}>
+                <Txt variant="subhead" color="textSecondary">
+                  {s.stock.yearRange}
+                </Txt>
+                {/* Range bar: low at left, high at right, marker = today. Stays LTR like other charts. */}
+                <View style={{ direction: 'ltr', gap: 4 }}>
+                  <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.fill }}>
+                    <View style={{ position: 'absolute', left: `${Math.min(97, Math.max(0, rangePos * 100))}%`, top: -4, width: 14, height: 14, borderRadius: 7, backgroundColor: colors.accent, borderWidth: 2, borderColor: colors.card }} />
+                  </View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <Txt variant="caption" color="textSecondary" style={{ writingDirection: 'ltr', textAlign: 'left' }}>
+                      {formatPrice(yearRange.low, q.currency, lang)}
+                    </Txt>
+                    <Txt variant="caption" color="textSecondary" style={{ writingDirection: 'ltr', textAlign: 'right' }}>
+                      {formatPrice(yearRange.high, q.currency, lang)}
+                    </Txt>
+                  </View>
                 </View>
               </View>
-            </View>
+            ) : (
+              <Stat label={s.stock.yearRange} value="—" />
+            )}
           </Card>
 
           {/* ---------- Position ---------- */}

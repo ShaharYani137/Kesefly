@@ -7,7 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { bySymbol, type DividendIn, type LotIn, position, type SaleIn } from '@/engine/positions';
 import { marketStatus, formatDuration } from '@/engine/clock';
-import { convert, formatPrice, formatSigned, getHistory, getQuotes, getUsdIls, type HistoryPoint, type Quote } from '@/engine/stocks';
+import { convert, formatPrice, formatSigned, getHistory, getQuotes, getUsdIls, type HistoryPoint, isFund, type Quote } from '@/engine/stocks';
 import type { Lang } from '@/engine/types';
 import { STRINGS } from '@/i18n/strings';
 import { openOrders, type PaperAccount } from '@/lab/paper';
@@ -184,7 +184,7 @@ export async function widgetData(): Promise<WidgetData> {
     // Charts only when the list is short enough to show them (1-2 holdings). A failed fetch keeps the cached chart.
     if (top.length <= SPARK_COUNT) {
       const got = await withTimeout(
-        Promise.all(top.map((q) => getHistory(q.symbol, '1D').then((pts) => sparkline(pts, q.prevClose)).catch(() => null))),
+        Promise.all(top.map((q) => (isFund(q.symbol) ? Promise.resolve(null) : getHistory(q.symbol, '1D').then((pts) => sparkline(pts, q.prevClose)).catch(() => null)))),
         [] as (Spark | null)[],
       );
       top.forEach((q, i) => {
@@ -192,6 +192,8 @@ export async function widgetData(): Promise<WidgetData> {
         if (c) charts[q.symbol.toUpperCase()] = c;
       });
     }
+    // Funds have one price a day: no intraday sparkline (also drops one cached before this rule).
+    for (const q of top) if (isFund(q.symbol)) delete charts[q.symbol.toUpperCase()];
     movers = top.map((q) => ({
       symbol: q.symbol.toUpperCase(),
       price: formatPrice(q.price, q.currency, lang),
