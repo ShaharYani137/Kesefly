@@ -4,8 +4,12 @@
  * crash the app. Pure functions, no React Native, so they are unit-tested.
  */
 
-/** Ticker shapes the app uses: AAPL, TEVA.TA, 1159250.TA, ^TA125.TA, BTC-USD, ILS=X, GC=F. */
-const SYMBOL_RE = /^[A-Z0-9^][A-Z0-9.^=-]{0,19}$/;
+/**
+ * Ticker shapes the app uses: AAPL, TEVA.TA, 1159250.TA, ^TA125.TA, BTC-USD, ILS=X, GC=F, M&M.NS
+ * and Tel Aviv dollar bonds such as EL-38$-I.TA. Symbols reach fetch URLs only through
+ * encodeURIComponent, so "&" and "$" cannot split a query.
+ */
+const SYMBOL_RE = /^[A-Z0-9^][A-Z0-9.^=&$-]{0,19}$/;
 
 /** decodeURIComponent that returns null instead of throwing (URIError on "%", "100%25" and so on). */
 export function safeDecode(text: string): string | null {
