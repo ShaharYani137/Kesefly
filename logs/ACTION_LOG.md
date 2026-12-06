@@ -487,3 +487,10 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-12-05 19:57 | Pushed `agents/2026-12-05-send-guard` (on #5) and `agents/2026-12-05-verified-label` (on #44); opened PR #46 (P-197) and #47 (P-200) | PR #46, #47 | Done |
 | 2026-12-05 20:00 | Recorded P-201..P-203 (all approved); P-197, P-200 done; evening Boss update; Session 35 entry | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
 | 2026-12-05 20:05 | PR #46 and #47 checks green (typecheck, lint, vitest; runs 47549893762, 47549896574) | PR #46, #47 | Done |
+| 2026-12-06 08:45 | Boss morning cycle: fetched origin; no human replies, comments or merges since 2026-12-05 evening | — | Done |
+| 2026-12-06 08:47 | Created `agents/2026-12-06-lineitem-scale` and `agents/2026-12-06-fund-history` from main + P-016 commit b9e1bd1 | branches | Done |
+| 2026-12-06 08:48 | Briefed security-guardian + android-specialist (AUDIT), ios-specialist (IMPLEMENT P-198), connectivity-engineer (IMPLEMENT P-201) in parallel | — | Done |
+| 2026-12-06 09:00 | P-198 committed ecf0096; P-201 committed 0fabe6f (by specialists, rows on their branches) | `mobile/src/ui/*`, `mobile/src/engine/stocks.ts` and others | Done |
+| 2026-12-06 09:05 | qa-tester review: P-198 PASS, P-201 PASS; security-guardian review P-201 PASS | — | Done |
+| 2026-12-06 09:08 | Pushed both branches; opened PR #48 (P-198) and #49 (P-201) | PR #48, #49 | Done |
+| 2026-12-06 09:12 | Recorded P-204..P-210 (all approved; P-209 scoped to device test + small step); P-198, P-201 done; morning Boss update; Session 36 entry | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |

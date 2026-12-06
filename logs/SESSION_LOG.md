@@ -530,3 +530,12 @@ One section per working session. Newest at bottom.
   - Audits produced P-201 (fund history range), P-202 (holding editor), P-203 (Lab journal / flag).
 - **Decisions:** approved P-201…P-203. No new needs-human items.
 - **Next steps:** confirm checks on #46 and #47; next cycle P-198 and P-201; next audit security-guardian + android-specialist.
+
+## Session 36 — 2026-12-06 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** morning Boss cycle: check what changed, audit with security-guardian and android-specialist, decide on proposals, implement P-198 and P-201, write the log.
+- **Work done:** no human replies, comments or merges since last evening.
+  - P-198 → PR #48 and P-201 → PR #49 (both on #5). qa-tester PASS on both; security-guardian PASS on P-201.
+  - Audits produced P-204 (deep-link crash), P-205 (CSV import caps), P-206…P-209 (Android fields, dialogs, snackbar, keyboard). P-210 came out of the P-201 reviews.
+- **Decisions:** approved P-204…P-210 (P-209 only the device test and small JS step). No new needs-human items.
+- **Next steps:** confirm checks on #48 and #49; next cycle P-204 and P-210; next audit connectivity-engineer + qa-tester.
