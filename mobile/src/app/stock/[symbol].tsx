@@ -12,10 +12,11 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { ago, getSymbolNews, type MarketEvent } from '@/engine/news';
+import { routeSymbol } from '@/engine/route-params';
 import { formatPrice, formatSigned, getHistory, getQuote, type HistoryPoint, type Quote, seriesStats, StockError } from '@/engine/stocks';
 import { fill, useApp } from '@/state/app-store';
 import { usePortfolio } from '@/state/portfolio';
-import { Appear, Button, Card, ChangeBadge, CountUp, Icon, IconButton, Pill, Row, Screen, SectionHeader, SymbolBadge, Txt } from '@/ui/components';
+import { Appear, Button, Card, ChangeBadge, CountUp, Icon, IconButton, Pill, Row, Screen, SectionHeader, SymbolBadge, SymbolNotFound, Txt } from '@/ui/components';
 import { AddHolding } from '@/ui/holding-form';
 import { enterFade } from '@/ui/motion';
 import { StockChart } from '@/ui/stock-chart';
@@ -30,7 +31,12 @@ const PERF: { key: '1W' | '1M' | '6M' | '1Y'; days: number }[] = [
 
 export default function StockPage() {
   const { symbol: raw } = useLocalSearchParams<{ symbol: string }>();
-  const symbol = decodeURIComponent(raw ?? '').toUpperCase();
+  // Links from outside (kesefly://stock/...) can carry anything: a bad one shows "not found".
+  const symbol = routeSymbol(raw);
+  return symbol ? <StockView symbol={symbol} /> : <SymbolNotFound onBack={() => router.back()} />;
+}
+
+function StockView({ symbol }: { symbol: string }) {
   const { s, lang, watchlist, addSymbol, removeSymbol, addHolding, removeSymbolRecords } = useApp();
   const { colors } = useTokens();
   const pf = usePortfolio();

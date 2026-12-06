@@ -5,7 +5,7 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useApp } from '@/state/app-store';
+import { fill, useApp } from '@/state/app-store';
 import { bidi, ltr } from '@/ui/bidi';
 import { useKeyboardInset } from '@/ui/keyboard';
 import { enterItem, Springs } from '@/ui/motion';
@@ -189,6 +189,18 @@ export function Screen({
         {children}
       </KeyboardScrollView>
     </SafeAreaView>
+  );
+}
+
+/** Page for a symbol route whose param is not a ticker (a crafted or broken link). */
+export function SymbolNotFound({ onBack }: { onBack: () => void }) {
+  const { s } = useApp();
+  return (
+    <Screen onBack={onBack}>
+      <Card>
+        <Txt color="danger">{fill(s.stocks.notFound, { symbol: '—' })}</Txt>
+      </Card>
+    </Screen>
   );
 }
 

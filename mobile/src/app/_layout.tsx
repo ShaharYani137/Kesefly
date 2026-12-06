@@ -23,10 +23,17 @@ import { AppTour } from '@/ui/app-tour';
 import { AuthScreen, LockScreen, PinSetup } from '@/ui/auth-screens';
 import { DialogHost } from '@/ui/dialog';
 import { OfflineBanner } from '@/ui/offline-banner';
+import { RouteError } from '@/ui/route-error';
 import { syncIosWidget } from '@/widget/ios';
 import { refreshWidget } from '@/widget/task';
 
 SplashScreen.preventAutoHideAsync();
+
+/**
+ * Route error screen (Expo Router ErrorBoundary): a page that throws, for example from a crafted
+ * kesefly:// link, shows "Something went wrong" with a retry instead of closing the app.
+ */
+export { RouteError as ErrorBoundary };
 
 /** Foreground event check interval. Background checks run about every 30 min (event-alerts.ts). */
 const FOREGROUND_CHECK_MS = 10 * 60_000;

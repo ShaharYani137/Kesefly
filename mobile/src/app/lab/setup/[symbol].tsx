@@ -8,12 +8,13 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 
 import { getEvents, type MarketEvent } from '@/engine/news';
+import { routeSymbol } from '@/engine/route-params';
 import { type Chart, getCandles } from '@/lab/candles';
 import { evaluateEntry, type EntryResult } from '@/lab/entry';
 import { zoneOf } from '@/lab/sessions';
 import { fill, useApp } from '@/state/app-store';
 import { useLab } from '@/state/lab-store';
-import { Appear, Button, Card, Pill, Row, Screen, SectionHeader, Txt } from '@/ui/components';
+import { Appear, Button, Card, Pill, Row, Screen, SectionHeader, SymbolNotFound, Txt } from '@/ui/components';
 import { CandleChart, type Level } from '@/ui/lab-charts';
 import { GateGuard, LabFine, MarketFlag, PracticeChip, useLabFormat } from '@/ui/lab-ui';
 import { useTokens } from '@/ui/theme';
@@ -31,7 +32,12 @@ export default function SetupPage() {
 
 function Setup() {
   const { symbol: raw } = useLocalSearchParams<{ symbol: string }>();
-  const symbol = String(raw ?? '').toUpperCase();
+  // Links from outside (kesefly://lab/setup/...) can carry anything: a bad one shows "not found".
+  const symbol = routeSymbol(raw);
+  return symbol ? <SetupView symbol={symbol} /> : <SymbolNotFound onBack={() => router.back()} />;
+}
+
+function SetupView({ symbol }: { symbol: string }) {
   const zone = zoneOf(symbol);
   const { s, lang } = useApp();
   const lab = useLab();
