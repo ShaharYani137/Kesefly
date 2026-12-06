@@ -27,6 +27,7 @@ import {
   getHistory,
   getQuote,
   getQuotes,
+  getRangedHistory,
   getUsdIls,
   seriesStats,
 } from '@/engine/stocks';
@@ -143,10 +144,13 @@ async function stockAnswer(sym: string, c: Ctx): Promise<AssistantReply> {
   const { s, lang } = c;
   const a = s.assistant;
   const q = await getQuote(sym);
-  const [y1, news] = await Promise.all([getHistory(sym, '1Y').catch(() => null), getSymbolNews(sym, 3, c.lang)]);
-  const st = y1 ? seriesStats(y1) : null;
+  const [h1, news] = await Promise.all([getRangedHistory(sym, '1Y').catch(() => null), getSymbolNews(sym, 3, c.lang)]);
+  const y1 = h1?.points ?? null;
+  // Yearly figures only from data that covers about a year (funds: Maya has about a month).
+  const st = h1 && !h1.partial && h1.points.length > 2 ? seriesStats(h1.points) : null;
   const m1 = y1 && y1.length > 22 ? y1[y1.length - 1].close / y1[y1.length - 22].close - 1 : null;
-  const pos = q.yearHigh > q.yearLow ? Math.round(((q.price - q.yearLow) / (q.yearHigh - q.yearLow)) * 100) : 50;
+  const hi = q.yearHigh;
+  const lo = q.yearLow;
   const volLabel = !st ? '' : st.volatility < 0.2 ? a.volLow : st.volatility < 0.4 ? a.volMid : a.volHigh;
 
   let text = fill(a.stock, {
@@ -156,10 +160,16 @@ async function stockAnswer(sym: string, c: Ctx): Promise<AssistantReply> {
     pct: pctFmt(q.changePct, lang),
     m1: m1 === null ? '—' : pctFmt(m1, lang),
     y1: st ? pctFmt(st.change, lang) : '—',
-    low: formatPrice(q.yearLow, q.currency, lang),
-    high: formatPrice(q.yearHigh, q.currency, lang),
-    pos,
   });
+  text += `\n${
+    hi != null && lo != null
+      ? fill(a.stockRange, {
+          low: formatPrice(lo, q.currency, lang),
+          high: formatPrice(hi, q.currency, lang),
+          pos: hi > lo ? Math.round(((q.price - lo) / (hi - lo)) * 100) : 50,
+        })
+      : a.stockRangeNone
+  }`;
   if (st) {
     text += `\n${fill(a.trendLine, { trend: st.aboveAvg50 ? a.trendAbove : a.trendBelow })}`;
     text += `\n${fill(a.volLine, { vol: `${Math.round(st.volatility * 100)}%`, label: volLabel, dd: pctFmt(st.maxDrawdown, lang) })}`;
@@ -183,19 +193,21 @@ async function stockAnswer(sym: string, c: Ctx): Promise<AssistantReply> {
 
 async function compareAnswer(x: string, y: string, c: Ctx): Promise<AssistantReply> {
   const { s, lang } = c;
-  const [hx, hy] = await Promise.all([getHistory(x, '1Y'), getHistory(y, '1Y')]);
-  const sx = seriesStats(hx);
-  const sy = seriesStats(hy);
+  const [hx, hy] = await Promise.all([getRangedHistory(x, '1Y'), getRangedHistory(y, '1Y')]);
+  const sx = seriesStats(hx.points);
+  const sy = seriesStats(hy.points);
+  // "Last 12 months" figures only from data that covers about a year (funds: about a month).
+  const yearly = (h: typeof hx, v: number) => (h.partial ? '—' : pctFmt(v, lang));
   return {
     text: fill(s.assistant.compare, {
       a: x,
       b: y,
-      ra: pctFmt(sx.change, lang),
-      rb: pctFmt(sy.change, lang),
+      ra: yearly(hx, sx.change),
+      rb: yearly(hy, sy.change),
       va: `${Math.round(sx.volatility * 100)}%`,
       vb: `${Math.round(sy.volatility * 100)}%`,
-      da: pctFmt(sx.maxDrawdown, lang),
-      db: pctFmt(sy.maxDrawdown, lang),
+      da: yearly(hx, sx.maxDrawdown),
+      db: yearly(hy, sy.maxDrawdown),
       calmer: sx.volatility <= sy.volatility ? x : y,
     }),
     actions: [
@@ -234,8 +246,8 @@ async function fxAnswer(c: Ctx): Promise<AssistantReply> {
       pct: pctFmt(q.changePct, lang),
       ils: formatPrice(1000 * q.price, 'ILS', lang),
       usd: formatPrice(1000 / q.price, 'USD', lang),
-      low: q.yearLow.toFixed(2),
-      high: q.yearHigh.toFixed(2),
+      low: q.yearLow?.toFixed(2) ?? '—',
+      high: q.yearHigh?.toFixed(2) ?? '—',
     }),
   };
 }

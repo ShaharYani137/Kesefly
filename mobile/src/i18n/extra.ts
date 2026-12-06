@@ -179,8 +179,9 @@ const en = {
     convertedNote: 'Total in {cur} at 1 USD = {rate} ILS.',
   },
   assistant: {
-    stock:
-      '{name} ({symbol}): {price}, {pct} today.\n• 1 month: {m1} · 1 year: {y1}\n• 52-week range: {low} – {high} (now at {pos}% of the range)',
+    stock: '{name} ({symbol}): {price}, {pct} today.\n• 1 month: {m1} · 1 year: {y1}',
+    stockRange: '• 52-week range: {low} – {high} (now at {pos}% of the range)',
+    stockRangeNone: '• 52-week range: — (not enough price history yet)',
     trendLine: '• Trend: {trend}',
     trendAbove: 'above its 50-day average (recent trend up)',
     trendBelow: 'below its 50-day average (recent trend down)',
@@ -605,7 +606,9 @@ const he: ExtraStrings = {
     convertedNote: 'סה״כ ב-{cur} לפי 1 דולר = {rate} ש״ח.',
   },
   assistant: {
-    stock: '{name} ({symbol}): {price}, {pct} היום.\n• חודש: {m1} · שנה: {y1}\n• טווח 52 שבועות: {low} – {high} (עכשיו ב-{pos}% מהטווח)',
+    stock: '{name} ({symbol}): {price}, {pct} היום.\n• חודש: {m1} · שנה: {y1}',
+    stockRange: '• טווח 52 שבועות: {low} – {high} (עכשיו ב-{pos}% מהטווח)',
+    stockRangeNone: '• טווח 52 שבועות: — (עדיין אין מספיק היסטוריית מחירים)',
     trendLine: '• מגמה: {trend}',
     trendAbove: 'מעל הממוצע של 50 יום (מגמה עולה לאחרונה)',
     trendBelow: 'מתחת לממוצע של 50 יום (מגמה יורדת לאחרונה)',
