@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { bySymbol, position } from '@/engine/positions';
-import { convert, getHistory, getQuotes, getUsdIls, type HistoryPoint, type Quote, type RangeKey } from '@/engine/stocks';
+import { combineHistories, convert, getHistory, getQuotes, getUsdIls, type HistoryPoint, type Quote, type RangeKey } from '@/engine/stocks';
 
 import { type Dividend, type Holding, type Sale, useApp } from './app-store';
 
@@ -91,37 +91,18 @@ export function usePortfolio(extraSymbols: string[] = []) {
   /** Base for the gain %: cost of held shares plus cost of shares already sold. */
   const invested = all.reduce((a, r) => a + r.invested, 0);
 
-  /** Daily portfolio value over a range, in the user's currency (holdings forward-filled by date). */
+  /** Portfolio value over a range, in the user's currency (see combineHistories: every holding counts from the chart start). */
   const history = useCallback(
     async (range: RangeKey): Promise<HistoryPoint[]> => {
       const series = await Promise.all(
-        rows.map(async (r) => ({ r, pts: await getHistory(r.symbol, range).catch(() => [] as HistoryPoint[]) })),
+        rows.map(async (r) => ({
+          symbol: r.symbol,
+          shares: r.shares,
+          currency: r.quote?.currency ?? 'USD',
+          points: await getHistory(r.symbol, range).catch(() => [] as HistoryPoint[]),
+        })),
       );
-      const day = (t: number) => (range === '1D' || range === '1W' ? Math.floor(t / 1800_000) : Math.floor(t / 86400_000));
-      const keys = [...new Set(series.flatMap((s) => s.pts.map((p) => day(p.t))))].sort((a, b) => a - b);
-      const last = new Map<string, number>();
-      const idx = new Map<string, number>();
-      const out: HistoryPoint[] = [];
-      for (const k of keys) {
-        let sum = 0;
-        let any = false;
-        for (const { r, pts } of series) {
-          let i = idx.get(r.symbol) ?? 0;
-          while (i < pts.length && day(pts[i].t) <= k) {
-            last.set(r.symbol, pts[i].close);
-            i++;
-          }
-          idx.set(r.symbol, i);
-          const c = last.get(r.symbol);
-          if (c !== undefined) {
-            sum += convert(c * r.shares, r.quote?.currency ?? 'USD', cur, rate);
-            any = true;
-          }
-        }
-        if (any) out.push({ t: (range === '1D' || range === '1W' ? k * 1800_000 : k * 86400_000), close: sum });
-      }
-      if (out.length < 2) throw new Error('no data');
-      return out;
+      return combineHistories(series, range, cur, rate);
     },
     [rows, cur, rate],
   );
