@@ -358,3 +358,184 @@ One section per working session. Newest at bottom.
 - User: create the Supabase project, run the chat migration, put the URL and anon key in `mobile/.env.local`, rebuild, test chat with two accounts.
 - Revert `mobile/.env.example`: it holds an email address as `EXPO_PUBLIC_SUPABASE_URL`. Never commit it.
 - Pick one: email code verification (restore from `3e20212`) or Google sign-in; chat push notifications; block and report users.
+
+## Session 13 — 2026-11-23 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** one Boss cycle: check changes, audit (security-guardian + performance-engineer), decide, implement up to 2, log.
+- **Work done:** audits returned 8 proposals (P-001…P-008), including a FAIL security review of PR #3 (web app). Decisions recorded in `logs/PROPOSALS.md`; morning update in `logs/BOSS_UPDATES.md`.
+- **Decisions:** P-004–P-007 approved; P-001–P-003 (Supabase) and P-008 (web data storage) need the humans. No implementation: the npm registry was unreachable, so QA could not run.
+- **Next steps:** implement P-004 and P-006 when `npm ci` works; next audit connectivity-engineer + ios-specialist. Note: `logs/PROPOSALS.md` and `logs/BOSS_UPDATES.md` also exist on `Shavit` (PR #2); merge #2 first, then this branch (append-only, easy conflict).
+
+## Session 14 — 2026-11-23 (branch `agents/boss-log`, scheduled Boss evening cycle)
+
+- **Goal:** one Boss cycle: check changes, audit (connectivity-engineer + ios-specialist), decide, implement up to 2, log.
+- **Work done:** 7 new proposals (P-009…P-015), all approved. Added P-016, a PR check workflow, implemented in PR #5 with QA and security PASS (static).
+- **Decisions:** no app code this cycle, because the npm registry is still unreachable. CI on PRs is the workaround.
+- **Next steps:** once #5 is merged (or npm is reachable): P-012 first, then P-004 and P-006. Next audit: security-guardian + android-specialist.
+
+## Session 15 — 2026-11-24 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** one Boss cycle: check changes, audit (security-guardian + android-specialist), decide, implement up to 2 approved items, log.
+- **Work done:** no human replies or merges since last evening. Audits gave P-017…P-026; P-027 from review follow-ups. Implemented P-012 (PR #6) and P-004 (PR #7), both stacked on PR #5 so GitHub PR checks run (npm is still unreachable from the cloud run). QA static PASS on both, security PASS on P-004.
+- **Decisions:** approved P-018, P-022, P-023, P-026, P-027. Needs-human P-017, P-019, P-020, P-021, P-024, P-025.
+- **Next:** watch #6/#7 checks; then P-018 and P-022; audit connectivity-engineer + product-ux.
+
+## Session 16 — 2026-11-24 (branch `agents/boss-log`, scheduled Boss evening cycle)
+
+- **Goal:** Boss evening cycle: check changes, audit (connectivity-engineer + product-ux), implement P-018 and P-022, log, update.
+- **Work done:** 14 new proposals (P-028…P-041). P-018 → PR #8 (typecheck fix after the first CI run), P-022 → PR #9 (sign-out fix after security review). Both have QA/security PASS and green PR checks.
+- **Decisions:** approved P-028, P-030–P-038, P-040; needs-human P-029 (schema), P-039 (new dependency, blocks screenshots), P-041 (sign-out data).
+- **Next steps:** humans merge #5, then #6–#9; implement P-035 + P-036; audit security-guardian + performance-engineer.
+
+## Session 17 — 2026-11-25 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** Boss morning cycle: check changes, audit (security-guardian + performance-engineer), implement P-035 + P-036, log, update.
+- **Work done:** no human replies or merges since last evening. Audits gave P-042…P-048; P-049 came from the P-036 work. P-035 + P-036 → PR #10 (stacked on #5), qa-tester static PASS.
+- **Decisions:** approved P-042 (CI token permissions), P-043 (AI memory injection), P-044–P-047 (performance), P-049 (leftover "guaranteed return" copy). Needs-human P-048 (shorter intro is a brand choice).
+- **Next steps:** watch #10 checks; implement P-042 and P-043 (security first); next audit connectivity-engineer + qa-tester.
+
+## Session 18 — 2026-11-25 (branch `agents/boss-log`, scheduled Boss evening cycle)
+
+- **Goal:** Boss evening cycle: check changes, audit (connectivity-engineer + qa-tester), implement P-042 + P-043, log, update.
+- **Work done:** no human replies or merges since the morning. P-042 → PR #11, P-043 → PR #12, both stacked on #5. qa-tester and security-guardian PASS on both. Audits gave P-050…P-059, and the reviews gave P-060 and P-061.
+- **Decisions:** approved P-050–P-053, P-055–P-059 and P-061. Needs-human: P-054 (session handling) and P-060 (memory confirm is a product choice).
+- **Next steps:** watch the #11 and #12 checks; implement P-055 + P-056; next audit security-guardian + ios-specialist.
+
+## Session 19 — 2026-11-26 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** Boss morning cycle: check changes, audit (security-guardian + ios-specialist), implement P-055 + P-056, log, update.
+- **Work done:** no human replies or merges since last evening. P-055 → PR #13, P-056 → PR #14, both stacked on #5, qa-tester PASS (bun + static). Audits gave P-062…P-070; QA reviews gave P-071, P-072.
+- **Decisions:** approved P-064–P-072. Needs-human: P-062 (account deletion), P-063 (profiles directory RLS).
+- **Next steps:** watch #13/#14 checks; implement P-064 (privacy text) and P-065 (deep links); next audit connectivity-engineer + performance-engineer.
+
+## Session 20 — 2026-11-26 (branch `agents/boss-log`, scheduled Boss evening cycle)
+
+- **Goal:** Boss evening cycle: check changes, audit (connectivity-engineer + performance-engineer), implement P-064 + P-065, log, update.
+- **Work done:** no human replies or merges since the morning. P-064 → PR #15, P-065 → PR #16, both stacked on #5, QA (and security for #16) PASS, checks green. Audits gave P-073…P-082; the P-065 review gave P-083.
+- **Decisions:** approved P-073–P-077 and P-079–P-083; rejected P-078 (duplicate of P-032). No new needs-human items.
+- **Next steps:** implement P-074 (USD/ILS fallback) and P-075 (duplicate move alerts); next audit security-guardian + android-specialist.
+
+## Session 21 — 2026-11-27 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** one Boss cycle: check changes, audit (security-guardian + android-specialist), implement P-074 and P-075, log.
+- **Work done:** no human replies or merges since last evening. P-074 → PR #17, P-075 → PR #18, both stacked on #5, each needed one QA fix round, then PASS (security PASS for #17). Audits gave P-084…P-089; the P-074 review gave P-090.
+- **Decisions:** approved P-084–P-087 and P-090; P-088 and P-089 needs-human (app lock / session handling).
+- **Next steps:** implement P-073 (group chat catch-up) and P-076 (Yahoo rate limits); next audit connectivity-engineer + performance-engineer.
+
+## Session 22 — 2026-11-27 (branch `agents/boss-log`, scheduled Boss evening cycle)
+- **Goal:** evening cycle: check changes, audit connectivity + performance, implement P-073 and P-076.
+- **Work done:** no human replies or merges since the morning. P-073 → PR #19 (stacked on #16), P-076 step 1 → PR #20 (stacked on #5); P-076 needed one QA fix round. Audits gave P-091…P-098.
+- **Decisions:** approved P-091, P-092, P-094, P-095, P-096, P-098; P-093 needs-human (sign-in); P-097 rejected as duplicate of P-010; during a Yahoo pause forced refreshes get `rateLimit`, normal callers cache ≤15 min.
+- **Next steps:** implement P-092 (after #18) and P-091; next audit security-guardian + product-ux.
+
+## Session 23 — 2026-11-28 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** one Boss cycle: check changes, audit (security-guardian + product-ux), decide, implement 2 approved items, log.
+- **Work done:** no human replies or merges since last evening. P-091 → PR #21 (on #5), P-092 → PR #22 (on #18); both passed qa-tester and security-guardian first time. Audits gave P-099…P-105; QA follow-up P-106.
+- **Decisions:** approved P-099 (client part), P-101 step 1, P-102…P-106; P-100 needs-human (Supabase constraint); hung-quote risk folded into P-009.
+- **Next steps:** implement P-099 and P-102; next audit connectivity-engineer + qa-tester.
+
+## Session 24 — 2026-11-28 (branch `agents/boss-log`, scheduled Boss evening cycle)
+
+- **Goal:** evening Boss cycle: check changes, audit connectivity + qa, decide, implement P-099 and P-102, log.
+- **Work done:** no human replies or merges since morning. P-099 → PR #23, P-102 → PR #24 (both on #5). Audits gave P-107…P-112; P-113 from the P-099 security review.
+- **Decisions:** approved P-107, P-108, P-110–P-113; P-109 needs-human (session handling); P-100 scope extended to look-alike letters.
+- **Next steps:** implement P-107 and P-110; next audit security-guardian + performance-engineer; confirm checks on #23 / #24.
+
+## Session 25 — 2026-11-29 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** morning Boss cycle: check changes, audit security-guardian + performance-engineer, decide, implement P-107 and P-110, log.
+- **Work done:** no human replies or merges since last evening. P-107 → PR #25, P-110 → PR #26 (both on #5). P-110 failed QA once (limit fill bar), fixed. Audits gave P-114…P-117; review follow-ups P-118…P-120.
+- **Decisions:** approved P-114, P-116, P-117, P-118, P-120; rejected P-115 (duplicate); P-119 needs-human (sign-out parking of corrupt copies).
+- **Next steps:** implement P-118 and P-117; confirm checks on #25 / #26; next audit connectivity-engineer + product-ux.
+
+## Session 26 — 2026-11-30 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** morning Boss cycle: check changes, audit security-guardian + performance-engineer, decide, implement P-121 and P-122, log.
+- **Work done:** no human replies or merges since last evening. P-121 → PR #29 (on #22), P-122 → PR #30 (on #5). Both passed qa-tester and security-guardian first time. Audits gave P-135, P-136, P-138, P-139; review follow-up P-137.
+- **Decisions:** approved P-136–P-139; P-135 needs-human (live Supabase constraint). Notes added to P-005, P-009, P-119.
+- **Next steps:** confirm checks on #29 / #30; implement P-136 and P-137; next audit connectivity-engineer + ios-specialist.
+
+## Session 27 — 2026-11-30 (branch `agents/boss-log`, scheduled Boss evening cycle)
+
+- **Goal:** evening Boss cycle: check changes, audit connectivity-engineer + ios-specialist, decide, implement P-136 and P-137, log.
+- **Work done:** no human replies or merges since the morning. P-136 → PR #31 (on #11), P-137 → PR #32 (on #30). P-137 had 2 low QA findings, fixed. Audits gave P-140…P-145; review follow-up P-146.
+- **Decisions:** approved P-140…P-146. No new needs-human items.
+- **Next steps:** confirm checks on #31 / #32; implement P-145 and P-142; next audit security-guardian + product-ux.
+
+## Session 28 — 2026-12-01 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** morning Boss cycle: check changes, audit security-guardian + product-ux, decide, implement P-142 and P-145, log.
+- **Work done:** no human replies, comments or merges since 2026-11-30 evening (29 agent PRs open). P-142 + P-145 (same screen, tiny) → PR #33 (on #5). qa-tester PASS (bun tests; tsc/vitest/lint only in PR checks), security-guardian PASS. Audits gave P-147…P-153; review follow-up P-154. Notes added to P-001 (username reuse) and P-024 (iOS backups).
+- **Decisions:** approved P-147, P-148, P-149, P-151, P-154. needs-human: P-150 (export), P-152 (clock skips auto-lock), P-153 (new face/finger skips PIN).
+- **Next steps:** confirm checks on #33; implement P-149 and P-151 (copy-only); next audit connectivity-engineer + performance-engineer.
+
+## Session 29 — 2026-12-01 (branch `agents/boss-log`, scheduled Boss evening cycle)
+
+- **Goal:** evening Boss cycle: check changes, audit connectivity-engineer + performance-engineer, decide, implement P-149 and P-151, log.
+- **Work done:** no human replies, comments or merges since the morning (30 agent PRs open before this cycle). P-149 → PR #34, P-151 → PR #35 (both on #5). qa-tester PASS on both (tsc/vitest/lint only in PR checks). Audits gave P-155…P-158.
+- **Decisions:** approved P-155, P-156, P-157, P-158 (none in the human gate). Will slow to one PR per cycle from tomorrow if nothing gets merged.
+- **Next steps:** confirm checks on #34/#35; implement P-154 and P-157; next audit security-guardian + ios-specialist.
+
+
+## Session 30 — 2026-12-02 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** morning Boss cycle: check changes, audit security-guardian + ios-specialist, decide, implement one PR (slowed down: nothing merged), log.
+- **Work done:** no human replies, comments or merges since 2026-12-01 evening. P-157 stopped (package layout unverifiable offline). P-162 → PR #36 (on #5), qa-tester PASS. Audits gave P-159…P-165.
+- **Decisions:** needs-human P-159 (password reset link leaks a session), P-160 (sign-out leaves server session), P-161 (Lab alerts after sign-out). Approved P-162, P-163, P-164, P-165.
+- **Next steps:** confirm checks on #36; one PR next cycle (P-163); next audit connectivity-engineer + qa-tester.
+
+
+## Session 31 — 2026-12-02 (branch `agents/boss-log`, scheduled Boss evening cycle)
+
+- **Goal:** evening Boss cycle: check changes, audit connectivity-engineer + qa-tester, decide, implement one PR (P-163), log.
+- **Work done:** no human replies, comments or merges since the morning. PR #36 checks green. P-163 → PR #37 (on #5), qa-tester PASS. Audits gave P-166…P-172.
+- **Decisions:** approved P-166…P-172 (none in the human gate; P-172 needs security-guardian review, with P-011). Still one PR per cycle while nothing is merged.
+- **Next steps:** confirm checks on #37; one PR next cycle (P-166, wrong −100% loss on Stocks); next audit security-guardian + performance-engineer.
+
+
+## Session 32 — 2026-12-03 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** morning Boss cycle: check changes, audit security-guardian + performance-engineer, decide, implement one PR (P-166), log.
+- **Work done:** no human replies, comments or merges since last night. P-166 → PR #38 (on #5), qa-tester PASS. Audits gave P-173…P-177; review follow-ups P-178.
+- **Decisions:** needs-human P-173 (chat read times visible), P-174 part 1 (cancel tips at sign-out). Approved P-174 parts 2–3, P-175, P-176, P-177, P-178. Still one PR per cycle while nothing is merged.
+- **Next steps:** PR #38 checks green; one PR next cycle (P-178a or P-175); next audit connectivity-engineer + android-specialist.
+
+## Session 33 — 2026-12-04 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** morning Boss cycle: check what changed, audit with security-guardian and product-ux, decide on proposals, implement P-177 and P-178b, write the log.
+- **Work done:** no human replies, comments or merges since last night.
+  - P-177 → PR #40 and P-178b → PR #41, both stacked on #5. qa-tester PASS on both.
+  - Audits produced P-182…P-189. P-190 came out of the P-178b review.
+- **Decisions:**
+  - needs-human: P-182 (public debug signing key) and P-183 (AI share-data consent per provider).
+  - approved: P-184…P-190.
+  - Raised the P-177 candle cache cap to 800 so a full scan doesn't refetch.
+- **Next steps:** confirm checks on #40 and #41; next cycle P-184 and P-187; next audit connectivity-engineer + qa-tester.
+
+## Session 34 — 2026-12-05 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** morning Boss cycle: check what changed, audit with security-guardian and ios-specialist, decide on proposals, implement P-189 and P-190, write the log.
+- **Work done:** no human replies, comments or merges since last night.
+  - P-189 → PR #44 (on #5) and P-190 → PR #45 (on #41). qa-tester PASS on both.
+  - Audits produced P-196…P-199. P-200 came out of the P-189 review.
+- **Decisions:** needs-human P-196 (PIN change without old PIN). Approved P-197…P-200.
+- **Next steps:** confirm checks on #44 and #45; next cycle P-197 and P-200; next audit connectivity-engineer + performance-engineer.
+
+## Session 35 — 2026-12-05 (branch `agents/boss-log`, scheduled Boss evening cycle)
+
+- **Goal:** evening Boss cycle: check what changed, audit with connectivity-engineer and performance-engineer, decide on proposals, implement P-197 and P-200, write the log.
+- **Work done:** no human replies, comments or merges since this morning.
+  - P-197 → PR #46 (on #5) and P-200 → PR #47 (on #44). qa-tester PASS on both.
+  - Audits produced P-201 (fund history range), P-202 (holding editor), P-203 (Lab journal / flag).
+- **Decisions:** approved P-201…P-203. No new needs-human items.
+- **Next steps:** confirm checks on #46 and #47; next cycle P-198 and P-201; next audit security-guardian + android-specialist.
+
+## Session 36 — 2026-12-06 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** morning Boss cycle: check what changed, audit with security-guardian and android-specialist, decide on proposals, implement P-198 and P-201, write the log.
+- **Work done:** no human replies, comments or merges since last evening.
+  - P-198 → PR #48 and P-201 → PR #49 (both on #5). qa-tester PASS on both; security-guardian PASS on P-201.
+  - Audits produced P-204 (deep-link crash), P-205 (CSV import caps), P-206…P-209 (Android fields, dialogs, snackbar, keyboard). P-210 came out of the P-201 reviews.
+- **Decisions:** approved P-204…P-210 (P-209 only the device test and small JS step). No new needs-human items.
+- **Next steps:** confirm checks on #48 and #49; next cycle P-204 and P-210; next audit connectivity-engineer + qa-tester.

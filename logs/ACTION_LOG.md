@@ -302,3 +302,195 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-11-21 | Verified badge (app only, no server field, at user request) for @shasha: seal icon (SF `checkmark.seal.fill`, Material `verified`, accent colour) after the name in the chats list, search results, chat header and group sender names; screen readers say "Verified account" (English + Hebrew). List in `VERIFIED_USERNAMES` (`mobile/src/ui/chat-ui.tsx`). Badge colour and sizes (16, 12 in bubbles) are Kesefly design decisions. tsc 0, eslint 0, vitest 52 passed. Started `npm run apk` | `mobile/src/ui/chat-ui.tsx`, `mobile/src/app/chats/index.tsx`, `mobile/src/app/chats/new.tsx`, `mobile/src/app/chats/[id].tsx`, `mobile/src/i18n/chat.ts` | Done |
 | 2026-11-21 | APK with the verified badge built and installed on the Android phone | `mobile/` | Installed and opened on the phone |
 | 2026-11-21 | DONE: scanned changes and logs for keys and private data (none); committed everything except the deletion of `mobile/.env.example`; pushed `feature/user-chat`, merged it into `main` (fast-forward), pushed `main`, deleted the branch locally and on GitHub | git | Done |
+| 2026-11-23 08:40 | Boss morning cycle (scheduled, cloud). Used `Shavit` for team defs (`main` has no `.claude/agents`). Checked PRs #2, #3: no human comments | — | OK |
+| 2026-11-23 08:45 | `npm ci` in `mobile/` failed: npm registry unreachable from the cloud run (DNS fail direct, 403 via proxy) | `mobile/node_modules` (partial, untracked) | Blocked: no typecheck/lint/tests |
+| 2026-11-23 08:55 | Audits: security-guardian (main + PR #3 review) and performance-engineer, read-only | — | 8 proposals |
+| 2026-11-23 09:05 | Recorded P-001…P-008 with decisions: P-004–P-007 approved (queued, no QA possible), P-001–P-003 and P-008 needs-human. No code implemented | `logs/PROPOSALS.md` | Done |
+| 2026-11-23 09:05 | Wrote morning Boss update; committed logs to `agents/boss-log` from `main` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-11-23 19:40 | Boss evening cycle (scheduled, cloud) from `Shavit` team defs. No new commits on `main`; no human comments on PRs #2–#4 | — | OK |
+| 2026-11-23 19:42 | npm registry check: DNS fails for registry.npmjs.org | — | Blocked: no local typecheck/lint/tests |
+| 2026-11-23 19:45 | Audits: connectivity-engineer and ios-specialist, read-only on `main` a69a977 | — | 7 proposals (P-009…P-015) |
+| 2026-11-23 19:55 | Decided P-009…P-015 approved (queued). Opened P-016 (PR check workflow) to work around the npm block | `logs/PROPOSALS.md` | Done |
+| 2026-11-23 20:00 | qa-tester implemented P-016 on `agents/2026-11-23-pr-checks` (b9e1bd1); qa-tester and security-guardian reviews PASS (static); pushed, opened PR #5 | `.github/workflows/pr-checks.yml` | PR #5 |
+| 2026-11-23 20:05 | Evening Boss update; rebased `agents/boss-log` on `main` and committed logs | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-11-23 19:50 | PR #5 first `PR checks` run green (run 45231488757); P-016 marked done (awaiting merge) | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md` | Done |
+| 2026-11-24 08:41 | Boss morning cycle started: no human replies or merges since last update; npm registry still unreachable | git, PRs #2–#5 | Checked |
+| 2026-11-24 08:45 | Briefed security-guardian and android-specialist (AUDIT); ios-specialist (IMPLEMENT P-012) and security-guardian (IMPLEMENT P-004) on branches stacked on PR #5 | `agents/2026-11-24-decimal-input`, `agents/2026-11-24-news-link-scheme` | Commits 6babc75, 7efaa27 |
+| 2026-11-24 08:47 | qa-tester review P-012: static PASS. qa-tester + security review P-004: static PASS / security PASS; QA added bypass tests (96737b9) | `mobile/src/ui/*`, `mobile/src/engine/news.ts`, tests | PASS |
+| 2026-11-24 08:48 | Pushed both branches, opened PR #6 (P-012) and PR #7 (P-004), subscribed to their activity | GitHub | PR checks running |
+| 2026-11-24 08:50 | Recorded P-017…P-027; decided approved P-018, P-022, P-023, P-026, P-027; needs-human P-017, P-019, P-020, P-021, P-024, P-025; P-004/P-012 in-review | `logs/PROPOSALS.md` | Done |
+| 2026-11-24 08:52 | Morning Boss update; rebased `agents/boss-log` on `main` and committed logs | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-11-24 08:58 | PR checks green on #6 (run 45343226741) and #7 (run 45343233209); P-004 and P-012 marked done (awaiting merge) | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md` | Done |
+| 2026-11-24 19:41 | Boss evening cycle started: no human replies or merges since morning; npm registry still unreachable | git, PRs #2–#7 | Checked |
+| 2026-11-24 19:45 | Briefed connectivity-engineer and product-ux (AUDIT); security-guardian (IMPLEMENT P-018) and android-specialist (IMPLEMENT P-022) on branches stacked on PR #5 | `agents/2026-11-24-lock-privacy`, `agents/2026-11-24-notif-permission` | Commits f02d45e, ad0b526 |
+| 2026-11-24 19:55 | qa-tester review P-018 + P-022: static PASS both. security-guardian: PASS both, one low sign-out ordering finding on P-022, sent back, fixed in 29e4a11 | `mobile/src/app/_layout.tsx`, `mobile/src/state/*`, `mobile/src/i18n/*` | PASS |
+| 2026-11-24 19:58 | Pushed both branches, opened PR #8 (P-018) and PR #9 (P-022) | GitHub | PR checks running |
+| 2026-11-24 20:00 | PR #8 typecheck failed (AppState.currentState may be null); sent back, fixed in e4dc9e1, pushed; checks green (run 45455105616). PR #9 green (run 45454363445) | PR #8, #9 | Done |
+| 2026-11-24 20:05 | Recorded P-028…P-041; approved P-028, P-030–P-038, P-040; needs-human P-029, P-039, P-041; P-018 and P-022 marked done (awaiting merge) | `logs/PROPOSALS.md` | Done |
+| 2026-11-24 20:08 | Evening Boss update; committed logs to `agents/boss-log` (already on `main`) | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-11-25 08:41 | Boss morning cycle start: no human replies, merges or new commits since last evening; npm registry still unreachable | GitHub PRs #2–#9, `origin/*` | Checked |
+| 2026-11-25 08:45 | Briefed security-guardian (AUDIT: CSV import, AI keys, logging, config, workflows) and performance-engineer (AUDIT: startup, render, timers) in parallel; product-ux IMPLEMENT P-035 + P-036 on `agents/2026-11-25-not-advice-copy` (from PR #5 branch) | worktree `wt-copy` | Done |
+| 2026-11-25 08:50 | product-ux committed 72a6eef (P-035, P-036). qa-tester static review PASS; copy only, no security review needed | `mobile/src/i18n/*`, `mobile/src/app/(tabs)/helper.tsx` | PASS |
+| 2026-11-25 08:52 | Pushed branch, opened PR #10 (P-035, P-036) | GitHub | PR checks running |
+| 2026-11-25 08:55 | Recorded P-042…P-049; approved P-042–P-047, P-049; needs-human P-048; P-035/P-036 marked done (awaiting checks and merge) | `logs/PROPOSALS.md` | Done |
+| 2026-11-25 08:57 | Morning Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-11-25 08:58 | PR #10 checks green (run 45563471931) | PR #10 | Done |
+| 2026-11-25 19:41 | Evening Boss cycle start; main unchanged (a69a977), no PR comments or human replies since morning; npm registry still unreachable | repo, PRs #2–#10 | Checked |
+| 2026-11-25 19:45 | Briefed connectivity-engineer + qa-tester (AUDIT) and security-guardian IMPLEMENT P-042, P-043 in parallel | subagents | Done |
+| 2026-11-25 20:05 | qa-tester + security-guardian reviewed P-042 (7593ecb) and P-043 (aa4173e): both PASS | review | Done |
+| 2026-11-25 20:08 | Pushed branches; opened PR #11 (P-042) and PR #12 (P-043), stacked on #5 | GitHub | Done |
+| 2026-11-25 20:12 | Recorded P-050…P-061; approved P-050–P-053, P-055–P-059, P-061; needs-human P-054, P-060; P-042/P-043 marked done; P-009 and P-041 notes widened | `logs/PROPOSALS.md` | Done |
+| 2026-11-25 20:14 | Evening Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-11-25 20:16 | PR #11 checks green (run 45669284357), PR #12 checks green (run 45669298184) | PRs #11, #12 | Done |
+| 2026-11-26 08:41 | Boss morning cycle start: no human replies, merges or new commits since 2026-11-25 evening; npm registry still unreachable from the sandbox | git, GitHub | Done |
+| 2026-11-26 08:45 | Created `agents/2026-11-26-csv-import` and `agents/2026-11-26-us-tax` from b9e1bd1 (main + PR #5 checks) | git | Done |
+| 2026-11-26 08:46 | Briefed security-guardian + ios-specialist (AUDIT), product-ux (IMPLEMENT P-055, P-056) in parallel | agents | Done |
+| 2026-11-26 08:55 | P-055 implemented (c423414), P-056 implemented (82afe13) | worktrees | Done |
+| 2026-11-26 09:00 | qa-tester reviewed P-055 (PASS, tests 7085985) and P-056 (PASS, tests 36a2061) | review | Done |
+| 2026-11-26 09:02 | Pushed both branches; opened PR #13 (P-055) and PR #14 (P-056), stacked on #5 | GitHub | Done |
+| 2026-11-26 09:05 | Recorded P-062…P-072; approved P-064–P-072; needs-human P-062 (account deletion), P-063 (profiles directory RLS); P-055/P-056 marked done | `logs/PROPOSALS.md` | Done |
+| 2026-11-26 09:07 | Morning Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-11-26 09:10 | PR #13 checks green (run 45771001240), PR #14 checks green (run 45771006848) | PRs #13, #14 | Done |
+| 2026-11-26 19:45 | Boss evening cycle: no human replies, comments or merges since the morning; `main` unchanged (a69a977) | — | Checked |
+| 2026-11-26 19:50 | Briefed connectivity-engineer and performance-engineer (AUDIT) in parallel; security-guardian (IMPLEMENT P-064, P-065) | — | Done |
+| 2026-11-26 20:05 | qa-tester PASS on P-064 (53aa501) with follow-up fixes 9dd5d61 re-checked PASS; qa-tester + security-guardian PASS on P-065 (91eaaef) | — | PASS |
+| 2026-11-26 20:08 | Pushed `agents/2026-11-26-privacy-text` and `agents/2026-11-26-deep-links`; opened PR #15 (P-064) and PR #16 (P-065), stacked on #5 | GitHub | Done |
+| 2026-11-26 20:12 | Recorded P-073…P-083; approved P-073–P-077, P-079–P-083; rejected P-078 (duplicate of P-032, evidence added there); P-064/P-065 marked done | `logs/PROPOSALS.md` | Done |
+| 2026-11-26 20:15 | PR #15 checks green (run 45871652319), PR #16 checks green (run 45871658559) | PRs #15, #16 | Done |
+| 2026-11-26 20:16 | Evening Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-11-27 08:41 | Scheduled Boss morning cycle: fetched repo; `main` has no team files, used `Shavit` definitions; no human replies, merges or new comments since 2026-11-26 evening | GitHub | Done |
+| 2026-11-27 08:45 | Created worktrees `agents/2026-11-27-fx-rate` and `agents/2026-11-27-move-alerts` from `agents/2026-11-23-pr-checks` (main + b9e1bd1) | git | Done |
+| 2026-11-27 08:46 | Briefed connectivity-engineer IMPLEMENT P-074 and P-075; security-guardian and android-specialist AUDIT, in parallel | agents | Done |
+| 2026-11-27 09:00 | P-074 da58be1: qa-tester FAIL (tax screen NaN, helper.test import), security-guardian PASS with low finding; P-075 e82a78c: qa-tester FAIL (NaN quote time) | review | Sent back |
+| 2026-11-27 09:15 | Fixes e284482 (P-074) and 22b14f2 (P-075); qa-tester re-review PASS on both | review | PASS |
+| 2026-11-27 09:18 | Pushed both branches; opened PR #17 (P-074) and PR #18 (P-075), stacked on #5 | GitHub | Done |
+| 2026-11-27 09:22 | Recorded P-084…P-090; approved P-084–P-087, P-090; P-088, P-089 needs-human; P-074/P-075 done | `logs/PROPOSALS.md` | Done |
+| 2026-11-27 09:24 | Morning Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-11-27 09:30 | PR #17 checks green (run 45955121715), PR #18 checks green (run 45955124700): typecheck, lint, vitest pass | PRs #17, #18 | Done |
+| 2026-11-27 19:41 | Scheduled Boss evening cycle: fetched repo; `main` has no team files, used `Shavit` definitions; no human replies, merges or new comments since the morning; npm registry still unreachable | GitHub | Done |
+| 2026-11-27 19:45 | Created worktrees `agents/2026-11-27-chat-catchup` (from `agents/2026-11-26-deep-links`, same file as P-065) and `agents/2026-11-27-yahoo-429` (from `agents/2026-11-23-pr-checks`) | git | Done |
+| 2026-11-27 19:46 | Briefed connectivity-engineer IMPLEMENT P-073 and P-076; connectivity-engineer and performance-engineer AUDIT, in parallel | agents | Done |
+| 2026-11-27 19:55 | P-073 7ae8967: qa-tester PASS (test 0d0e457), security-guardian PASS. P-076 a5ab179: security PASS, qa-tester FAIL (forced refresh served any-age cache); Boss decision: force → rateLimit, others cache ≤15 min | review | Sent back |
+| 2026-11-27 20:05 | P-076 fix cbba9aa; qa-tester re-review PASS | review | PASS |
+| 2026-11-27 20:08 | Pushed both branches; opened PR #19 (P-073, stacked on #16) and PR #20 (P-076, stacked on #5) | GitHub | Done |
+| 2026-11-27 20:10 | Recorded P-091…P-098; approved P-091, P-092, P-094–P-096, P-098; P-093 needs-human; P-097 rejected (dup of P-010); P-073/P-076 done; scope notes on P-010, P-044 | `logs/PROPOSALS.md` | Done |
+| 2026-11-27 20:12 | Evening Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-11-27 20:20 | PR #19 checks green (run 46045388387), PR #20 checks green (run 46045394242): typecheck, lint, vitest pass | PRs #19, #20 | Done |
+| 2026-11-28 08:41 | Boss morning cycle start; main has no `.claude/agents/boss.md`, used `Shavit`; no human replies, merges or new comments since 2026-11-27 evening | GitHub, git | Done |
+| 2026-11-28 08:45 | Worktrees: `agents/2026-11-28-search-timeout` (from #5 head b9e1bd1), `agents/2026-11-28-event-lock` (from #18 head 22b14f2) | git | Done |
+| 2026-11-28 08:46 | Briefed security-guardian + product-ux (AUDIT) and connectivity-engineer (IMPLEMENT P-091, P-092) in parallel | agents | Done |
+| 2026-11-28 08:55 | P-091 03ef81a, P-092 0035748 implemented; npm registry still unreachable (bun install fails) | branches | Done |
+| 2026-11-28 09:00 | qa-tester PASS P-091 (QA tests b270d19) and P-092 (QA tests b9102e5); security-guardian PASS both | review | PASS |
+| 2026-11-28 09:02 | Pushed both branches; opened PR #21 (P-091, on #5) and PR #22 (P-092, on #18) | GitHub | Done |
+| 2026-11-28 09:05 | Recorded P-099…P-106; approved P-099, P-101 (step 1), P-102–P-106; P-100 needs-human (Supabase constraint); P-091/P-092 done; note on P-009 | `logs/PROPOSALS.md` | Done |
+| 2026-11-28 09:07 | Morning Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-11-28 09:12 | PR #21 checks green (run 46118629043), PR #22 checks green (run 46118631708): typecheck, lint, vitest pass | PRs #21, #22 | Done |
+| 2026-11-28 19:45 | Boss evening cycle start: main unchanged (a69a977), no human replies or merges; npm registry still unreachable | — | Checked |
+| 2026-11-28 19:50 | Audits: connectivity-engineer (3 proposals), qa-tester (3 proposals), read only | — | Done |
+| 2026-11-28 20:05 | P-099 implemented on `agents/2026-11-28-chat-username` (c8c1796, fixes 191a141); qa-tester PASS, security-guardian PASS after 2 medium fixes; pushed, PR #23 | `mobile/src/chat/names.ts`, `ui/chat-ui.tsx`, `app/chats/*`, `chat/api.ts`, `i18n/chat.ts`, tests | Done |
+| 2026-11-28 20:05 | P-102 implemented on `agents/2026-11-28-gemel-fee` (38be109); qa-tester PASS; pushed, PR #24 | `mobile/src/engine/savings.ts`, `app/savings.tsx`, `engine/__tests__/savings.test.ts` | Done |
+| 2026-11-28 20:10 | Recorded P-107…P-113; approved P-107, P-108, P-110–P-113; P-109 needs-human (session handling); P-099/P-102 done; P-100 note extended | `logs/PROPOSALS.md` | Done |
+| 2026-11-28 20:12 | Evening Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-11-28 19:58 | PR #23 checks green (run 46172817333), PR #24 checks green (run 46172819491): typecheck, lint, vitest pass | PRs #23, #24 | Done |
+| 2026-11-29 08:45 | Boss morning cycle start: no human replies, merges or comments since 2026-11-28 evening; npm registry still unreachable; team files from `Shavit` | — | Done |
+| 2026-11-29 08:50 | Briefed security-guardian + performance-engineer (AUDIT); connectivity-engineer IMPLEMENT P-107 on `agents/2026-11-29-load-guard`, IMPLEMENT P-110 on `agents/2026-11-29-paper-stops` (both from main + b9e1bd1) | — | Done |
+| 2026-11-29 09:15 | Reviews: P-107 qa-tester PASS + security-guardian PASS with low findings → fixed (862742a), QA re-review PASS; P-110 qa-tester FAIL (limit fill bar) → fixed (7492109), re-review PASS | worktrees | Done |
+| 2026-11-29 09:25 | Pushed both branches; opened PR #25 (P-107) and PR #26 (P-110), stacked on #5 | PRs #25, #26 | Done |
+| 2026-11-29 09:28 | Recorded P-114…P-120; approved P-114, P-116, P-117, P-118, P-120; rejected P-115 (duplicate of P-107); P-119 needs-human (sign-out parking); P-107/P-110 done | `logs/PROPOSALS.md` | Done |
+| 2026-11-29 09:30 | Morning Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-11-29 09:05 | PR #25 checks green (run 46235725262), PR #26 checks green (run 46235728629): typecheck, lint, vitest pass | PRs #25, #26 | Done |
+| 2026-11-29 19:45 | Boss evening cycle: no human replies or merges since morning; npm registry still unreachable | — | Done |
+| 2026-11-29 19:50 | Audits: connectivity-engineer (5 proposals) and product-ux (5 proposals), AUDIT mode on `main` | — | Done |
+| 2026-11-29 20:05 | IMPLEMENT P-117 (4cc3942) on `agents/2026-11-29-search-privacy`, P-118 (f7ac4f9, QA tests cbd847e) on `agents/2026-11-29-load-failed-screen` | branches | Done |
+| 2026-11-29 20:15 | Reviews: P-117 qa-tester PASS; P-118 qa-tester PASS, security-guardian PASS | — | Done |
+| 2026-11-29 20:18 | Pushed both branches; opened PR #27 (P-117, stacked on #5) and PR #28 (P-118, stacked on #25) | PRs #27, #28 | Done |
+| 2026-11-29 20:20 | Recorded P-121…P-134; approved P-121–P-130, P-132–P-134; P-131 needs-human (sign-out alert cleanup); P-117/P-118 done | `logs/PROPOSALS.md` | Done |
+| 2026-11-29 20:22 | Evening Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md` | Done |
+| 2026-11-29 19:59 | PR #27 checks green (run 46292440497), PR #28 checks green (run 46292444132): typecheck, lint, vitest pass | PRs #27, #28 | Done |
+| 2026-11-30 08:45 | Morning Boss cycle start: no human replies, merges or new PR comments since 2026-11-29 evening | — | Done |
+| 2026-11-30 08:50 | Briefed security-guardian + performance-engineer (AUDIT) and connectivity-engineer (IMPLEMENT P-121, P-122) in parallel | — | Done |
+| 2026-11-30 09:05 | Reviews: P-121 qa-tester PASS (+8 tests, 781bb8d); P-122 qa-tester PASS (+6 tests, 8840c83); security-guardian PASS on both | — | Done |
+| 2026-11-30 09:08 | Pushed both branches; opened PR #29 (P-121, stacked on #22) and PR #30 (P-122, stacked on #5) | PRs #29, #30 | Done |
+| 2026-11-30 09:10 | Recorded P-135…P-139; P-135 needs-human (chat body limit on live DB); approved P-136–P-139; P-121/P-122 done; notes on P-005, P-009, P-119 | `logs/PROPOSALS.md` | Done |
+| 2026-11-30 09:12 | Morning Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-11-30 08:57 | PR #29 checks green (run 46369764085), PR #30 checks green (run 46369768506): typecheck, lint, vitest pass | PRs #29, #30 | Done |
+| 2026-11-30 19:42 | Evening Boss cycle: no human replies, merges or new PR comments since the morning; npm registry still unreachable (CI only) | — | Done |
+| 2026-11-30 19:45 | Briefed connectivity-engineer + ios-specialist (AUDIT); security-guardian IMPLEMENT P-136 on `agents/2026-11-30-anon-key-check` (from #11); connectivity-engineer IMPLEMENT P-137 on `agents/2026-11-30-quota-errors` (from #30) | — | Done |
+| 2026-11-30 20:05 | Reviews: P-136 qa-tester PASS, security-guardian PASS; P-137 qa-tester PASS with 2 low findings, fixed (019e673), security-guardian PASS | — | Done |
+| 2026-11-30 20:10 | Pushed both branches; opened PR #31 (P-136, stacked on #11) and PR #32 (P-137, stacked on #30) | PRs #31, #32 | Done |
+| 2026-11-30 20:12 | Recorded P-140…P-146, all approved; P-136/P-137 done | `logs/PROPOSALS.md` | Done |
+| 2026-11-30 20:14 | Evening Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-11-30 19:51 | PR #31 checks green (run 46477443668), PR #32 checks green (run 46477452476): typecheck, lint, vitest pass | PRs #31, #32 | Done |
+| 2026-12-01 08:45 | Morning Boss cycle start: no human replies, comments or merges since last update; npm registry still unreachable | — | Done |
+| 2026-12-01 08:47 | Briefed security-guardian + product-ux (AUDIT) and connectivity-engineer (IMPLEMENT P-142, P-145 on `agents/2026-12-01-ai-key-field`, from #5) | — | Done |
+| 2026-12-01 09:05 | qa-tester review P-142/P-145: PASS (bun 4/4, added SDK test 4fa3221); security-guardian review: PASS (low notes → P-154) | branch `agents/2026-12-01-ai-key-field` | Done |
+| 2026-12-01 09:10 | Pushed branch, opened PR #33 (P-142, P-145) | PR #33 | Done |
+| 2026-12-01 09:12 | Recorded P-147…P-154; P-142/P-145 done; notes on P-001, P-024 | `logs/PROPOSALS.md` | Done |
+| 2026-12-01 09:14 | Morning Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-12-01 09:20 | PR #33 checks green (run 46594318692): typecheck (SDK `retrieve` signature OK), lint, vitest incl. new SDK key-check tests | PR #33 | Done |
+| 2026-12-01 19:40 | Evening Boss cycle start: no human replies/merges/comments since morning; npm registry still unreachable | repo, PRs | Done |
+| 2026-12-01 19:45 | Briefed connectivity-engineer + performance-engineer (AUDIT); product-ux IMPLEMENT P-149 and P-151 in worktrees from #5 tip | `agents/2026-12-01-pension-copy`, `agents/2026-12-01-onboarding-next` | Done |
+| 2026-12-01 19:55 | product-ux: P-149 (55c665a), P-151 (5698799, bun 4/4) | `mobile/src/i18n/money.ts`, `savings.tsx`, `onboarding.tsx`, `onboarding-gate.ts`, `components.tsx`, `strings.ts` | Done |
+| 2026-12-01 20:00 | qa-tester review P-149: PASS; P-151: PASS | both branches | Done |
+| 2026-12-01 20:02 | Pushed branches, opened PR #34 (P-149) and PR #35 (P-151) | PRs #34, #35 | Done |
+| 2026-12-01 20:05 | Recorded P-155…P-158 (all approved); P-149/P-151 done | `logs/PROPOSALS.md` | Done |
+| 2026-12-01 20:06 | Evening Boss update; logs committed to `agents/boss-log` | `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-12-01 20:12 | PR #34 checks green (run 46706961638), PR #35 checks green (run 46706966185): typecheck, lint, vitest incl. onboarding-gate test | PRs #34, #35 | Done |
+| 2026-12-02 08:42 | Boss morning cycle start: fetched all branches; no human replies, comments or merges since 2026-12-01 evening (33 agent PRs open) | repo | Done |
+| 2026-12-02 08:50 | Audits: security-guardian (P-159…P-161) and ios-specialist (P-162…P-165), read-only | `logs/PROPOSALS.md` | Done |
+| 2026-12-02 08:55 | P-157 implement attempt stopped: could not verify `@expo-google-fonts/rubik@0.4.2` subpaths offline; branch `agents/2026-12-02-rubik-fonts` deleted unpushed | — | Blocked |
+| 2026-12-02 09:05 | P-162 implemented by ios-specialist (aa47cf5, iOS light `positive` → `#1E7B34`); qa-tester PASS | `mobile/src/ui/theme.ts` | Done |
+| 2026-12-02 09:10 | Pushed `agents/2026-12-02-ios-green`, opened PR #36 (P-162), stacked on #5 | PR #36 | Done |
+| 2026-12-02 09:12 | Recorded P-159…P-165; P-162 done; P-157 blocked note; morning Boss update; logs committed to `agents/boss-log` | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-12-02 09:15 | PR #36 checks green (typecheck, lint, vitest) | PR #36 | Done |
+| 2026-12-02 19:45 | Evening Boss cycle: no human replies/merges since morning; PR #36 checks green | PRs, comments | Done |
+| 2026-12-02 19:50 | Audits: connectivity-engineer (P-169…P-172) and qa-tester (P-166…P-168), read-only | — | Done |
+| 2026-12-02 19:58 | P-163 implemented by ios-specialist (4c0c5c4); qa-tester PASS | `lab/scanner.tsx`, `(tabs)/helper.tsx`, `chats/[id].tsx` | Done |
+| 2026-12-02 20:00 | Pushed `agents/2026-12-02-rtl-icons`, opened PR #37 (P-163), stacked on #5 | PR #37 | Done |
+| 2026-12-02 20:02 | Recorded P-166…P-172 (all approved); P-163 done; evening Boss update; logs committed to `agents/boss-log` | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-12-02 20:22 | PR #37 checks green (typecheck, lint, vitest; run 46935988158) | PR #37 | Done |
+| 2026-12-03 08:41 | Boss morning cycle started; fetched origin; no human replies, merges, reviews or comments since 2026-12-02 evening | — | Done |
+| 2026-12-03 08:50 | Audits: security-guardian (P-173, P-174) and performance-engineer (P-175…P-177), read-only | — | Done |
+| 2026-12-03 08:52 | P-166 implemented by qa-tester (c0a7202) on `agents/2026-12-03-unquoted-cost` (from b9e1bd1, stacked on #5) | `engine/positions.ts`, `state/portfolio.ts`, `(tabs)/stocks.tsx`, `engine/__tests__/portfolio-totals.test.ts` | Done |
+| 2026-12-03 08:56 | qa-tester review of P-166: PASS (bun 6/6; suite same as main) | — | Done |
+| 2026-12-03 08:58 | Pushed `agents/2026-12-03-unquoted-cost`, opened PR #38 (P-166) | PR #38 | Done |
+| 2026-12-03 09:00 | Recorded P-173…P-178 (P-173, P-174 part 1 needs-human; rest approved); P-166 done; morning Boss update; logs committed to `agents/boss-log` | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-12-03 09:05 | PR #38 checks green (typecheck, lint, vitest; run 47052783950) | PR #38 | Done |
+| 2026-12-03 19:42 | Boss evening cycle start: no human replies, merges or new comments since morning; team defs read from `Shavit` (not on `main`) | — | Done |
+| 2026-12-03 19:45 | Briefed connectivity-engineer + android-specialist (AUDIT) and performance-engineer (IMPLEMENT P-175 on `agents/2026-12-03-linear-positions`, from main + P-016 commit) | — | Done |
+| 2026-12-03 19:50 | performance-engineer committed P-175 (1779387); qa-tester review: PASS (bun 6/6 new, rest same as main) | `mobile/src/engine/positions.ts`, `tax.ts`, `csv-import.ts`, new test | Done |
+| 2026-12-03 19:53 | Pushed `agents/2026-12-03-linear-positions`, opened PR #39 (P-175) | PR #39 | Done |
+| 2026-12-03 19:55 | Recorded P-179 (connectivity) and P-180, P-181 (android), all approved; P-175 done; evening Boss update | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md` | Done |
+| 2026-12-03 19:51 | PR #39 checks green (typecheck, lint, vitest; run 47166475997) | PR #39 | Done |
+| 2026-12-04 08:41 | Boss morning cycle: fetched repo, no new merges, PR comments or human replies since 2026-12-03 evening | — | Done |
+| 2026-12-04 08:45 | Briefed security-guardian and product-ux (AUDIT); performance-engineer (IMPLEMENT P-177, P-178b) on branches `agents/2026-12-04-candle-cache` and `agents/2026-12-04-chart-cache-key` | — | Done |
+| 2026-12-04 08:55 | Decision: P-177 candle cache cap raised 300 → 800 so a full scan fits (no extra refetch) | `mobile/src/lab/candles.ts` (via performance-engineer) | Done |
+| 2026-12-04 09:00 | qa-tester review: P-177 PASS, P-178b PASS | — | Done |
+| 2026-12-04 09:03 | Rebased both branches onto `agents/2026-11-23-pr-checks` (stacked on #5; ACTION_LOG conflicts kept both sides), pushed, opened PR #40 (P-177) and #41 (P-178b) | PR #40, #41 | Done |
+| 2026-12-04 09:08 | Recorded P-182..P-190: P-182, P-183 needs-human; P-184..P-190 approved; P-177 done; P-178 (b) done; morning Boss update | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md` | Done |
+| 2026-12-04 09:12 | PR #40 and #41 checks green (typecheck, lint, vitest; runs 47284269509, 47284275164) | PR #40, #41 | Done |
+| 2026-12-04 19:45 | Boss evening cycle: no merges, comments or human replies since morning; main unchanged (a69a977) | — | Done |
+| 2026-12-04 19:50 | Briefed connectivity-engineer + qa-tester (AUDIT), security-guardian (IMPLEMENT P-184) and product-ux (IMPLEMENT P-187) in parallel | worktrees under `/home/claude/wt` | Done |
+| 2026-12-04 19:58 | qa-tester review: P-184 PASS, P-187 PASS (bun 2/2) | — | Done |
+| 2026-12-04 20:02 | Pushed both branches, opened PR #42 (P-184) and #43 (P-187); rebased onto `agents/2026-11-23-pr-checks` (stacked on #5, ACTION_LOG conflicts kept both sides) and force-pushed | PR #42, #43 | Done |
+| 2026-12-04 20:06 | Recorded P-191..P-195: P-191, P-192 needs-human (session handling); P-193..P-195 approved; P-184, P-187 done; evening Boss update | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md` | Done |
+| 2026-12-04 20:12 | PR #42 and #43 checks green (typecheck, lint, vitest) | PR #42, #43 | Done |
+| 2026-12-05 08:42 | Boss morning cycle start: fetched repo; no human replies, comments or merges since 2026-12-04 evening | — | Done |
+| 2026-12-05 08:45 | Briefed security-guardian + ios-specialist (AUDIT) and product-ux (IMPLEMENT P-189, P-190) in parallel worktrees | — | Done |
+| 2026-12-05 08:55 | qa-tester review: P-189 (2e251c8) PASS, P-190 (9127aa7) PASS | — | Done |
+| 2026-12-05 08:58 | Pushed `agents/2026-12-05-chat-row-a11y` (on #5) and `agents/2026-12-05-chart-label` (on #41); opened PR #44 (P-189) and #45 (P-190) | PR #44, #45 | Done |
+| 2026-12-05 09:02 | Recorded P-196..P-200: P-196 needs-human (PIN change, app lock); P-197..P-200 approved; P-189, P-190 done; morning Boss update; Session 34 entry | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-12-05 09:05 | PR #44 and #45 checks green (typecheck, lint, vitest) | PR #44, #45 | Done |
+| 2026-12-05 19:41 | Boss evening cycle start: fetched repo; no human replies, comments or merges since this morning (main still a69a977) | — | Done |
+| 2026-12-05 19:45 | Briefed connectivity-engineer + performance-engineer (AUDIT), ios-specialist (IMPLEMENT P-197) and product-ux (IMPLEMENT P-200) in parallel worktrees | — | Done |
+| 2026-12-05 19:55 | qa-tester review: P-197 (283e368) PASS, P-200 (ab2b41f) PASS | — | Done |
+| 2026-12-05 19:57 | Pushed `agents/2026-12-05-send-guard` (on #5) and `agents/2026-12-05-verified-label` (on #44); opened PR #46 (P-197) and #47 (P-200) | PR #46, #47 | Done |
+| 2026-12-05 20:00 | Recorded P-201..P-203 (all approved); P-197, P-200 done; evening Boss update; Session 35 entry | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
+| 2026-12-05 20:05 | PR #46 and #47 checks green (typecheck, lint, vitest; runs 47549893762, 47549896574) | PR #46, #47 | Done |
+| 2026-12-06 08:45 | Boss morning cycle: fetched origin; no human replies, comments or merges since 2026-12-05 evening | — | Done |
+| 2026-12-06 08:47 | Created `agents/2026-12-06-lineitem-scale` and `agents/2026-12-06-fund-history` from main + P-016 commit b9e1bd1 | branches | Done |
+| 2026-12-06 08:48 | Briefed security-guardian + android-specialist (AUDIT), ios-specialist (IMPLEMENT P-198), connectivity-engineer (IMPLEMENT P-201) in parallel | — | Done |
+| 2026-12-06 09:00 | P-198 committed ecf0096; P-201 committed 0fabe6f (by specialists, rows on their branches) | `mobile/src/ui/*`, `mobile/src/engine/stocks.ts` and others | Done |
+| 2026-12-06 09:05 | qa-tester review: P-198 PASS, P-201 PASS; security-guardian review P-201 PASS | — | Done |
+| 2026-12-06 09:08 | Pushed both branches; opened PR #48 (P-198) and #49 (P-201) | PR #48, #49 | Done |
+| 2026-12-06 09:12 | Recorded P-204..P-210 (all approved; P-209 scoped to device test + small step); P-198, P-201 done; morning Boss update; Session 36 entry | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
