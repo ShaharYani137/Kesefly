@@ -749,3 +749,34 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - P-210: follow-ups to P-201 (fund move alerts, compare answer, fetch timeout).
 
 **Next:** P-204 and P-210 next cycle. Next audit: connectivity-engineer + qa-tester.
+
+## 2026-12-06 evening
+
+**Still blocked locally:** there is no npm registry here, so full typecheck, lint and vitest run only in PR checks. No replies, merges or comments since this morning. 48 agent PRs are open; this cycle opened two.
+
+**Waiting for you**
+1. **P-182: anyone can push a fake "Kesefly update" onto Android phones** (public debug signing key). **Recommendation: yes, soon.**
+2. **P-159: "Forgot password" can hand someone your login.** **Recommendation: yes.** Check the Site URL in Supabase → Auth → URL Configuration, or hide "Forgot password".
+3. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** 46 checked fixes are stacked on it.
+4. **P-196: someone holding your unlocked phone can change your Kesefly PIN without the old one.** **Recommendation: yes**, with P-017 and P-152.
+5. **P-191 + P-192: chat can say "Sign in again" when you are still signed in.** **Recommendation: yes**, with P-054.
+6. **P-183: "share my numbers" stays on when you switch AI company.** **Recommendation: yes.**
+7. **Still open, recommendations unchanged:** P-173; P-160 + P-161 + P-174 part 1; P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-204: a crafted `kesefly://` link from a web page or QR code no longer crashes the app; bad links show "not found", and any screen error shows a calm "Something went wrong / Try again" (EN/HE). [#50](https://github.com/ShaharYani137/Kesefly/pull/50). qa-tester PASS after one fix (dollar bonds like `POL-29$I.TA` were wrongly blocked), security-guardian PASS.
+- P-210: Israeli funds now get "big move" alerts, without a repeat alert the next morning; Maya requests time out after 12 s; the assistant's "calmer ride" and the stock-page insight no longer compare a month with a year. [#51](https://github.com/ShaharYani137/Kesefly/pull/51) (merge #49 first). qa-tester PASS after one fix, security-guardian PASS.
+- From before: #5–#49.
+
+**Security**
+- P-216 (low, approved): two links trust what they carry: `kesefly://helper?q=…` sends a question without asking, and a chat link can set a fake chat name.
+
+**Approved / rejected since last update**
+- P-211: with 6+ chats holding new messages, the oldest are marked "notified" but never notified.
+- P-212: a sale with no earlier buy (common after a partial CSV import) counts the whole sale as profit, so the tax estimate is far too high. Warn and leave it out of tax.
+- P-213: on Android, a background check while the app is open can swallow chat alerts.
+- P-214: reading a chat leaves the icon badge and notifications behind.
+- P-215: the assistant waits up to ~24 s for news before answering; 4 s budget.
+- P-216 (above). P-217 rejected (duplicate of P-009).
+
+**Next:** P-211 and P-205 next cycle. Next audit: security-guardian + performance-engineer.

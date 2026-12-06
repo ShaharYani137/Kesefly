@@ -495,3 +495,7 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-12-06 09:08 | Pushed both branches; opened PR #48 (P-198) and #49 (P-201) | PR #48, #49 | Done |
 | 2026-12-06 09:12 | Recorded P-204..P-210 (all approved; P-209 scoped to device test + small step); P-198, P-201 done; morning Boss update; Session 36 entry | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
 | 2026-12-06 09:20 | PR #48 and #49 checks green (typecheck, lint, vitest; runs 47620099541, 47620102448) | PR #48, #49 | Done |
+| 2026-12-06 19:45 | Boss evening cycle: no human replies, merges or comments since morning; main has no `.claude/agents/boss.md`, used `Shavit` team files | — | Checked |
+| 2026-12-06 20:30 | Audits: connectivity-engineer + qa-tester (AUDIT, on main a69a977). Implemented P-204 (security-guardian) and P-210 (connectivity-engineer); qa-tester FAIL on both, fixed, re-review PASS; security-guardian PASS on both | `agents/2026-12-06-deeplink-guard`, `agents/2026-12-06-fund-followups` | Done |
+| 2026-12-06 20:40 | Pushed both branches; opened PR #50 (P-204) and #51 (P-210, stacked on #49) | PR #50, #51 | Done |
+| 2026-12-06 20:45 | Recorded P-211..P-217 (P-211..P-216 approved, P-217 rejected as duplicate of P-009); P-204, P-210 done; evening Boss update; Session 37 entry | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |

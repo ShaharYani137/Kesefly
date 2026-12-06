@@ -539,3 +539,10 @@ One section per working session. Newest at bottom.
   - Audits produced P-204 (deep-link crash), P-205 (CSV import caps), P-206…P-209 (Android fields, dialogs, snackbar, keyboard). P-210 came out of the P-201 reviews.
 - **Decisions:** approved P-204…P-210 (P-209 only the device test and small JS step). No new needs-human items.
 - **Next steps:** confirm checks on #48 and #49; next cycle P-204 and P-210; next audit connectivity-engineer + qa-tester.
+
+## Session 37 — 2026-12-06 (branch `agents/boss-log`, scheduled Boss evening cycle)
+
+- **Goal:** one Boss cycle: check changes, audit, decide, implement up to 2 approved proposals, log.
+- **Work done:** no human replies or merges since morning. Audits by connectivity-engineer and qa-tester produced P-211..P-215; the P-204 security review added P-216, the P-210 implementation P-217. Implemented P-204 (PR #50) and P-210 (PR #51, stacked on #49); both failed first QA, were fixed and passed re-review; security-guardian passed both.
+- **Decisions:** approved P-211..P-216, rejected P-217 (duplicate of P-009). No new needs-human items.
+- **Next steps:** confirm PR checks on #50 and #51; next cycle P-211 and P-205; next audit security-guardian + performance-engineer.
