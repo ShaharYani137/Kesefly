@@ -118,7 +118,8 @@ type AppState = Persisted & {
 
 const AppContext = createContext<AppState | null>(null);
 
-function deviceLang(): Lang {
+/** Phone language as an app language (Hebrew or English). */
+export function deviceLang(): Lang {
   try {
     const code = getLocales()[0]?.languageCode;
     return code === 'he' || code === 'iw' ? 'he' : 'en';

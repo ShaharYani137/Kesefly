@@ -9,6 +9,7 @@ import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { XP_LESSON, XP_PER_CORRECT } from '@/engine/academy';
+import { ownEntry } from '@/engine/route-params';
 import { ACADEMY, type LessonId } from '@/i18n/academy';
 import { fill, useApp } from '@/state/app-store';
 import { Appear, Button, Card, Icon, Row, Screen, Txt } from '@/ui/components';
@@ -20,7 +21,8 @@ export default function LessonScreen() {
   const { id } = useLocalSearchParams<{ id: LessonId }>();
   const { s, lang, academy, finishLesson } = useApp();
   const { colors } = useTokens();
-  const lesson = ACADEMY[lang].lessons[id as LessonId];
+  // Own keys only: a link to lesson/constructor must reach the not-found state below.
+  const lesson = ownEntry(ACADEMY[lang].lessons, id);
   const [step, setStep] = useState<'read' | number | 'done'>('read');
   const [picked, setPicked] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);

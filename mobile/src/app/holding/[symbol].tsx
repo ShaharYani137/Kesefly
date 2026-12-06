@@ -10,11 +10,12 @@ import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
 
 import { position } from '@/engine/positions';
+import { routeSymbol } from '@/engine/route-params';
 import { formatPrice, formatSigned } from '@/engine/stocks';
 import { fill, newId, useApp } from '@/state/app-store';
 import { guessCurrency } from '@/state/portfolio';
 import { alertDir } from '@/ui/bidi';
-import { Button, Card, IconButton, Row, Screen, SectionHeader, Txt } from '@/ui/components';
+import { Button, Card, IconButton, Row, Screen, SectionHeader, SymbolNotFound, Txt } from '@/ui/components';
 import { cleanDate, cleanNum, Field, PriceCheck, today, useQuote, validDate } from '@/ui/holding-form';
 
 type LotDraft = { id: string; shares: string; price: string; date: string; fee: string };
@@ -26,7 +27,12 @@ const optNum = (t: string) => (Number(t) > 0 ? Number(t) : undefined);
 
 export default function HoldingEditor() {
   const { symbol: raw } = useLocalSearchParams<{ symbol: string }>();
-  const symbol = decodeURIComponent(raw ?? '').toUpperCase();
+  // Links from outside (kesefly://holding/...) can carry anything: a bad one shows "not found".
+  const symbol = routeSymbol(raw);
+  return symbol ? <Editor symbol={symbol} /> : <SymbolNotFound onBack={() => router.back()} />;
+}
+
+function Editor({ symbol }: { symbol: string }) {
   const { s, lang, isRTL, holdings, sales, dividends, saveSymbolRecords, removeSymbolRecords } = useApp();
   const quote = useQuote(symbol);
   const currency = quote?.currency ?? guessCurrency(symbol);

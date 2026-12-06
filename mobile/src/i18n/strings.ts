@@ -26,6 +26,9 @@ const en = {
     perMonth: '/mo',
     years: '{n} years',
     year: 'Year {n}',
+    crashTitle: 'Something went wrong',
+    crashBody: 'This page could not open. Your data is safe on your phone. Try again, or go back and open it another way.',
+    retry: 'Try again',
   },
   disclaimer:
     'Education and planning only, not investment advice. Forecasts use simplified assumptions and are not guaranteed. You make and carry out every decision in your own bank or broker.',
@@ -388,6 +391,9 @@ const he: BaseStrings = {
     perMonth: '/חודש',
     years: '{n} שנים',
     year: 'שנה {n}',
+    crashTitle: 'משהו השתבש',
+    crashBody: 'לא הצלחנו לפתוח את הדף. הנתונים שלכם שמורים בטלפון. נסו שוב, או חזרו ופתחו אותו בדרך אחרת.',
+    retry: 'נסו שוב',
   },
   disclaimer:
     'לימוד ותכנון בלבד, לא ייעוץ השקעות. התחזיות מבוססות על הנחות פשוטות ואינן מובטחות. כל החלטה מתקבלת ומבוצעת על ידך, בבנק או אצל הברוקר שלך.',
