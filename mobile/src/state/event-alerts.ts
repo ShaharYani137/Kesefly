@@ -19,7 +19,7 @@ import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 
 import { getEvents, type MarketEvent } from '@/engine/news';
-import { getQuotes } from '@/engine/stocks';
+import { getQuotes, isMoveFresh } from '@/engine/stocks';
 import type { Lang } from '@/engine/types';
 import { STRINGS } from '@/i18n/strings';
 import { bidi, ltr } from '@/ui/bidi';
@@ -139,8 +139,8 @@ export async function checkEvents(): Promise<number> {
       const q = quotes[sym];
       const key = `${sym}|${day}`;
       if (!q || Math.abs(q.changePct) < prefs.moveThreshold / 100 || moves.includes(key) || sent >= MAX_PER_RUN) continue;
-      // Only alert when the quote is from today (markets may be closed).
-      if (Date.now() - q.time > 18 * 3600_000) continue;
+      // Only alert when the quote is from today (markets may be closed); funds: their latest trading day.
+      if (!(await isMoveFresh(q))) continue;
       const pct = `${q.changePct > 0 ? '+' : ''}${(q.changePct * 100).toFixed(1)}%`;
       await Notifications.scheduleNotificationAsync({
         content: {

@@ -93,17 +93,37 @@ type MayaFund = {
 };
 type MayaHistoryRow = { tradeDate: string; purchasePrice: number };
 
+/** Maya request timeout, same as the news feeds (news.ts: 12 s). */
+export const MAYA_TIMEOUT_MS = 12_000;
+
 async function maya<T>(path: string, init?: RequestInit): Promise<T> {
-  let res: Response;
+  // Abort (not just stop waiting) after MAYA_TIMEOUT_MS, so a stalled request on weak mobile data
+  // does not hang the screen or the background task. The timer also covers reading the body.
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), MAYA_TIMEOUT_MS);
   try {
-    res = await fetch(`${MAYA}${path}`, { ...init, headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json', 'Content-Type': 'application/json' } });
-  } catch {
-    throw new StockError('network');
+    let res: Response;
+    try {
+      res = await fetch(`${MAYA}${path}`, {
+        ...init,
+        signal: ctl.signal,
+        headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json', 'Content-Type': 'application/json' },
+      });
+    } catch {
+      throw new StockError('network', ctl.signal.aborted ? 'timeout' : undefined);
+    }
+    if (res.status === 404) throw new StockError('notFound');
+    if (res.status === 429) throw new StockError('rateLimit');
+    if (!res.ok) throw new StockError('network', `HTTP ${res.status}`);
+    try {
+      return (await res.json()) as T;
+    } catch (e) {
+      if (ctl.signal.aborted) throw new StockError('network', 'timeout');
+      throw e;
+    }
+  } finally {
+    clearTimeout(timer);
   }
-  if (res.status === 404) throw new StockError('notFound');
-  if (res.status === 429) throw new StockError('rateLimit');
-  if (!res.ok) throw new StockError('network', `HTTP ${res.status}`);
-  return (await res.json()) as T;
 }
 
 /** Full fund history per fund (Maya returns the same ~month whatever we ask), and the request in flight. */
@@ -160,6 +180,26 @@ async function fundQuote(sym: string): Promise<Quote> {
     exchange: 'Tel Aviv · Fund',
   };
   return quote;
+}
+
+/** A stock quote older than this is not "today" for a big-move alert (markets may be closed). */
+export const MOVE_FRESH_MS = 18 * 3600_000;
+/**
+ * Design decision: a fund's price is dated by its trading day at local midnight (Maya), and is
+ * published in the evening, so "fresh" means the latest trading day: about 36 hours from that midnight
+ * (until about noon the next day). An 18-hour window would miss most fund moves.
+ */
+export const FUND_MOVE_FRESH_MS = 36 * 3600_000;
+
+/**
+ * True when a quote is recent enough to alert on its daily move. Funds are judged by their latest
+ * trading day: the quote's as-of date, or, when Maya gave none (time 0), the newest day in the fund's
+ * price history (the shared, cached request). An unknown date is never fresh.
+ */
+export async function isMoveFresh(q: Pick<Quote, 'symbol' | 'time'>, now = Date.now()): Promise<boolean> {
+  if (!isFund(q.symbol)) return q.time > 0 && now - q.time <= MOVE_FRESH_MS;
+  const day = q.time || (await fundHistory(q.symbol.toUpperCase()).then((p) => p.at(-1)?.t ?? 0, () => 0));
+  return day > 0 && now - day <= FUND_MOVE_FRESH_MS;
 }
 
 export async function getQuote(symbol: string, force = false): Promise<Quote> {
@@ -504,4 +544,20 @@ export function seriesStats(points: HistoryPoint[]) {
     avg50,
     maxDrawdown,
   };
+}
+
+/**
+ * Yearly stats for a side-by-side comparison: null when the history does not cover about a year
+ * (a fund's month), so its return, volatility and worst drop are not compared with another's year.
+ */
+export function yearlyStats(h: RangedHistory): ReturnType<typeof seriesStats> | null {
+  return !h.partial && h.points.length > 2 ? seriesStats(h.points) : null;
+}
+
+/** The calmer of two over a year, or null when either side lacks a full year (no like-for-like answer). */
+export function calmerOf<T>(a: { key: T; h: RangedHistory }, b: { key: T; h: RangedHistory }): T | null {
+  const sa = yearlyStats(a.h);
+  const sb = yearlyStats(b.h);
+  if (!sa || !sb) return null;
+  return sa.volatility <= sb.volatility ? a.key : b.key;
 }

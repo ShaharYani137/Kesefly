@@ -143,7 +143,8 @@ export default function StockPage() {
           ) : null}
 
           {/* ---------- Insight ---------- */}
-          {stats ? (
+          {/* Only with a real 52-week range: without one, the range position would be a made-up 50%. */}
+          {stats && yearRange ? (
             <Card tone="accent">
               <Row>
                 <Icon sf="sparkles" md="auto_awesome" color={colors.onAccentSoft} />

@@ -1,6 +1,21 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { combineHistories, cutToRange, getHistory, getQuote, getRangedHistory, type HistoryPoint, isPartial, StockError } from '@/engine/stocks';
+import {
+  calmerOf,
+  combineHistories,
+  cutToRange,
+  FUND_MOVE_FRESH_MS,
+  getHistory,
+  getQuote,
+  getRangedHistory,
+  type HistoryPoint,
+  isMoveFresh,
+  isPartial,
+  MAYA_TIMEOUT_MS,
+  MOVE_FRESH_MS,
+  StockError,
+  yearlyStats,
+} from '@/engine/stocks';
 
 const DAY = 86400_000;
 const NOW = Date.UTC(2026, 11, 6, 12);
@@ -23,6 +38,7 @@ const stubFetch = (f: () => Promise<Response>) => {
 };
 afterEach(() => {
   globalThis.fetch = realFetch;
+  vi.useRealTimers();
 });
 
 describe('cutToRange', () => {
@@ -144,5 +160,72 @@ describe('combineHistories (portfolio chart)', () => {
 
   it('throws without enough data', () => {
     expect(() => combineHistories([{ symbol: 'AAPL', shares: 1, currency: 'USD', points: [] }], '1M', 'USD', null)).toThrow();
+  });
+});
+
+describe('big-move alert freshness (isMoveFresh)', () => {
+  const H = 3600_000;
+
+  it('stocks: within 18 hours, and never with an unknown time', async () => {
+    expect(await isMoveFresh({ symbol: 'AAPL', time: NOW - 17 * H }, NOW)).toBe(true);
+    expect(await isMoveFresh({ symbol: 'AAPL', time: NOW - MOVE_FRESH_MS - 1 }, NOW)).toBe(false);
+    expect(await isMoveFresh({ symbol: 'AAPL', time: 0 }, NOW)).toBe(false);
+  });
+
+  it('funds: the latest trading day (local midnight) stays fresh for about 36 hours', async () => {
+    const midnight = NOW - 30 * H; // yesterday's price, checked the next morning
+    expect(await isMoveFresh({ symbol: '5111111.TA', time: midnight }, NOW)).toBe(true);
+    expect(await isMoveFresh({ symbol: '5111111.TA', time: NOW - FUND_MOVE_FRESH_MS - 1 }, NOW)).toBe(false);
+  });
+
+  it('funds without ratesAsOf: judged by the newest day in the price history', async () => {
+    const fetch = vi.fn(async () => json(mayaRows(30)));
+    stubFetch(fetch);
+    // mayaRows ends today, so the newest trading day is fresh.
+    expect(await isMoveFresh({ symbol: '5666666.TA', time: 0 })).toBe(true);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    // A week later the same history is stale.
+    expect(await isMoveFresh({ symbol: '5666666.TA', time: 0 }, Date.now() + 7 * 24 * H)).toBe(false);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('funds without any date: not fresh', async () => {
+    stubFetch(async () => json({}, 500));
+    expect(await isMoveFresh({ symbol: '5777777.TA', time: 0 }, NOW)).toBe(false);
+  });
+});
+
+describe('compare: no yearly figures from a partial history', () => {
+  const year = { points: daily(365).map((p, i) => ({ ...p, close: 100 + (i % 2) })), partial: false };
+  const calmYear = { points: daily(365), partial: false };
+  const month = { points: daily(30), partial: true };
+
+  it('yearlyStats is null for a fund month', () => {
+    expect(yearlyStats(month)).toBeNull();
+    expect(yearlyStats(year)?.volatility).toBeGreaterThan(0);
+  });
+
+  it('calmerOf answers only when both sides cover a year', () => {
+    expect(calmerOf({ key: 'AAPL', h: year }, { key: 'SPY', h: calmYear })).toBe('SPY');
+    expect(calmerOf({ key: 'AAPL', h: year }, { key: '5111111.TA', h: month })).toBeNull();
+    expect(calmerOf({ key: '5111111.TA', h: month }, { key: 'AAPL', h: year })).toBeNull();
+  });
+});
+
+describe('Maya request timeout', () => {
+  it('aborts a stalled request after MAYA_TIMEOUT_MS with a network error', async () => {
+    vi.useFakeTimers();
+    let signal: AbortSignal | undefined;
+    stubFetch(((_url: string, init?: RequestInit) => {
+      signal = init?.signal ?? undefined;
+      return new Promise<Response>((_, reject) => signal?.addEventListener('abort', () => reject(new Error('aborted'))));
+    }) as unknown as () => Promise<Response>);
+    const err = getHistory('5888888.TA', '1M').catch((e: unknown) => e);
+    vi.advanceTimersByTime(MAYA_TIMEOUT_MS - 1);
+    expect(signal?.aborted).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(signal?.aborted).toBe(true);
+    vi.useRealTimers();
+    expect(await err).toMatchObject({ code: 'network', message: 'timeout' });
   });
 });

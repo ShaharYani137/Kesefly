@@ -27,9 +27,11 @@ import {
   getHistory,
   getQuote,
   getQuotes,
+  calmerOf,
   getRangedHistory,
   getUsdIls,
   seriesStats,
+  yearlyStats,
 } from '@/engine/stocks';
 import { ACADEMY } from '@/i18n/academy';
 import type { Strings } from '@/i18n/strings';
@@ -194,22 +196,27 @@ async function stockAnswer(sym: string, c: Ctx): Promise<AssistantReply> {
 async function compareAnswer(x: string, y: string, c: Ctx): Promise<AssistantReply> {
   const { s, lang } = c;
   const [hx, hy] = await Promise.all([getRangedHistory(x, '1Y'), getRangedHistory(y, '1Y')]);
-  const sx = seriesStats(hx.points);
-  const sy = seriesStats(hy.points);
-  // "Last 12 months" figures only from data that covers about a year (funds: about a month).
-  const yearly = (h: typeof hx, v: number) => (h.partial ? '—' : pctFmt(v, lang));
+  // "Last 12 months" figures only from data that covers about a year (funds: about a month): else "—".
+  const sx = yearlyStats(hx);
+  const sy = yearlyStats(hy);
+  const pct = (v: number | undefined) => (v === undefined ? '—' : pctFmt(v, lang));
+  const vol = (v: number | undefined) => (v === undefined ? '—' : `${Math.round(v * 100)}%`);
+  // "Calmer ride" only when both sides cover a year: a fund's month is not compared with a stock's year.
+  const calmer = calmerOf({ key: x, h: hx }, { key: y, h: hy });
+  let text = fill(s.assistant.compare, {
+    a: x,
+    b: y,
+    ra: pct(sx?.change),
+    rb: pct(sy?.change),
+    va: vol(sx?.volatility),
+    vb: vol(sy?.volatility),
+    da: pct(sx?.maxDrawdown),
+    db: pct(sy?.maxDrawdown),
+  });
+  if (calmer) text += `\n${fill(s.assistant.compareCalmer, { calmer })}`;
+  text += `\n${s.assistant.compareNote}`;
   return {
-    text: fill(s.assistant.compare, {
-      a: x,
-      b: y,
-      ra: yearly(hx, sx.change),
-      rb: yearly(hy, sy.change),
-      va: `${Math.round(sx.volatility * 100)}%`,
-      vb: `${Math.round(sy.volatility * 100)}%`,
-      da: yearly(hx, sx.maxDrawdown),
-      db: yearly(hy, sy.maxDrawdown),
-      calmer: sx.volatility <= sy.volatility ? x : y,
-    }),
+    text,
     actions: [
       { label: fill(s.assistant.openStock, { symbol: x }), href: `/stock/${encodeURIComponent(x)}` },
       { label: fill(s.assistant.openStock, { symbol: y }), href: `/stock/${encodeURIComponent(y)}` },
