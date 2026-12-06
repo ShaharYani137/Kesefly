@@ -9,7 +9,10 @@ import {
   getQuote,
   getRangedHistory,
   type HistoryPoint,
-  isMoveFresh,
+  freshMoveTime,
+  moveKey,
+  parseMayaDate,
+  pruneMoveKeys,
   isPartial,
   MAYA_TIMEOUT_MS,
   MOVE_FRESH_MS,
@@ -126,7 +129,8 @@ describe('Maya fund history', () => {
     expect(q.yearHigh).toBeNull();
     expect(q.yearLow).toBeNull();
     stubFetch(async () => json({ name: 'Fund', purchasePrice: 12345, ratesAsOf: '2026-12-04T00:00:00' }));
-    expect((await getQuote('5444444.TA', true)).time).toBe(Date.parse('2026-12-04T00:00:00'));
+    // Zone-less Maya date = Israel midnight (UTC+2 in December), whatever the phone's zone.
+    expect((await getQuote('5444444.TA', true)).time).toBe(Date.UTC(2026, 11, 3, 22));
   });
 });
 
@@ -163,35 +167,64 @@ describe('combineHistories (portfolio chart)', () => {
   });
 });
 
-describe('big-move alert freshness (isMoveFresh)', () => {
+describe('big-move alert freshness (freshMoveTime)', () => {
   const H = 3600_000;
 
   it('stocks: within 18 hours, and never with an unknown time', async () => {
-    expect(await isMoveFresh({ symbol: 'AAPL', time: NOW - 17 * H }, NOW)).toBe(true);
-    expect(await isMoveFresh({ symbol: 'AAPL', time: NOW - MOVE_FRESH_MS - 1 }, NOW)).toBe(false);
-    expect(await isMoveFresh({ symbol: 'AAPL', time: 0 }, NOW)).toBe(false);
+    expect(await freshMoveTime({ symbol: 'AAPL', time: NOW - 17 * H }, NOW)).toBe(NOW - 17 * H);
+    expect(await freshMoveTime({ symbol: 'AAPL', time: NOW - MOVE_FRESH_MS - 1 }, NOW)).toBeNull();
+    expect(await freshMoveTime({ symbol: 'AAPL', time: 0 }, NOW)).toBeNull();
   });
 
   it('funds: the latest trading day (local midnight) stays fresh for about 36 hours', async () => {
     const midnight = NOW - 30 * H; // yesterday's price, checked the next morning
-    expect(await isMoveFresh({ symbol: '5111111.TA', time: midnight }, NOW)).toBe(true);
-    expect(await isMoveFresh({ symbol: '5111111.TA', time: NOW - FUND_MOVE_FRESH_MS - 1 }, NOW)).toBe(false);
+    expect(await freshMoveTime({ symbol: '5111111.TA', time: midnight }, NOW)).toBe(midnight);
+    expect(await freshMoveTime({ symbol: '5111111.TA', time: NOW - FUND_MOVE_FRESH_MS - 1 }, NOW)).toBeNull();
   });
 
   it('funds without ratesAsOf: judged by the newest day in the price history', async () => {
     const fetch = vi.fn(async () => json(mayaRows(30)));
     stubFetch(fetch);
     // mayaRows ends today, so the newest trading day is fresh.
-    expect(await isMoveFresh({ symbol: '5666666.TA', time: 0 })).toBe(true);
+    expect(await freshMoveTime({ symbol: '5666666.TA', time: 0 })).not.toBeNull();
     expect(fetch).toHaveBeenCalledTimes(1);
     // A week later the same history is stale.
-    expect(await isMoveFresh({ symbol: '5666666.TA', time: 0 }, Date.now() + 7 * 24 * H)).toBe(false);
+    expect(await freshMoveTime({ symbol: '5666666.TA', time: 0 }, Date.now() + 7 * 24 * H)).toBeNull();
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it('funds without any date: not fresh', async () => {
     stubFetch(async () => json({}, 500));
-    expect(await isMoveFresh({ symbol: '5777777.TA', time: 0 }, NOW)).toBe(false);
+    expect(await freshMoveTime({ symbol: '5777777.TA', time: 0 }, NOW)).toBeNull();
+  });
+});
+
+describe('big-move alert dedupe key', () => {
+  it('a fund move fresh on two calendar days gets one key (its trading day)', () => {
+    const day = parseMayaDate('2026-12-04T00:00:00');
+    // Alerted 19:00 IST Dec 4, checked again 08:00 IST Dec 5: same key, so no second alert.
+    expect(moveKey('5111111.TA', day)).toBe('5111111.TA|2026-12-04');
+    expect(moveKey('5111111.TA', day)).toBe(moveKey('5111111.TA', parseMayaDate('2026-12-04')));
+  });
+
+  it('stocks: keyed by the quote day in Israel time (a US close is still the same day)', () => {
+    // 16:00 New York = 21:00 UTC = 23:00 Israel, Dec 4.
+    expect(moveKey('AAPL', Date.UTC(2026, 11, 4, 21))).toBe('AAPL|2026-12-04');
+  });
+
+  it('pruning keeps the last few days and drops older keys', () => {
+    const now = Date.UTC(2026, 11, 6, 10);
+    const keys = ['A|2026-12-06', 'B|2026-12-05', 'C|2026-12-03', 'D|2026-12-02', 'E|2026-11-20'];
+    expect(pruneMoveKeys(keys, now)).toEqual(['A|2026-12-06', 'B|2026-12-05', 'C|2026-12-03']);
+  });
+});
+
+describe('parseMayaDate', () => {
+  it('reads zone-less dates as Israel time (winter UTC+2, summer UTC+3)', () => {
+    expect(parseMayaDate('2026-12-04T00:00:00')).toBe(Date.UTC(2026, 11, 3, 22));
+    expect(parseMayaDate('2026-07-01T00:00:00')).toBe(Date.UTC(2026, 5, 30, 21));
+    expect(parseMayaDate('2026-12-04T00:00:00Z')).toBe(Date.UTC(2026, 11, 4));
+    expect(parseMayaDate('nonsense')).toBeNaN();
   });
 });
 

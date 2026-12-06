@@ -8,7 +8,7 @@
  * A story triggers a notification when it is new since the last check and either
  *   - names one of the user's stocks (medium impact or more), or
  *   - has high impact on markets.
- * Big daily moves (±3% or more) in the user's holdings also alert, once per symbol per day.
+ * Big daily moves (±3% or more) in the user's holdings also alert, once per symbol per trading day.
  * At most 3 alerts per run, so a busy news day does not flood the phone.
  *
  * The task reads settings straight from AsyncStorage, because it may run with no UI mounted.
@@ -19,7 +19,7 @@ import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 
 import { getEvents, type MarketEvent } from '@/engine/news';
-import { getQuotes, isMoveFresh } from '@/engine/stocks';
+import { freshMoveTime, getQuotes, moveKey, pruneMoveKeys } from '@/engine/stocks';
 import type { Lang } from '@/engine/types';
 import { STRINGS } from '@/i18n/strings';
 import { bidi, ltr } from '@/ui/bidi';
@@ -130,17 +130,20 @@ export async function checkEvents(): Promise<number> {
     sent++;
   }
 
-  // Big moves in the user's own holdings.
-  const day = new Date().toISOString().slice(0, 10);
-  const moves = seen.moves.filter((m) => m.endsWith(day));
+  // Big moves in the user's own holdings, once per symbol per trading day.
+  const moves = pruneMoveKeys(seen.moves);
   if (held.length && sent < MAX_PER_RUN) {
     const quotes = await getQuotes(held, true);
-    for (const sym of held) {
+    const big = held.filter((sym) => quotes[sym] && Math.abs(quotes[sym].changePct) >= prefs.moveThreshold / 100);
+    // Only alert when the quote is from today (markets may be closed); funds: their latest trading day.
+    // Checked in parallel: a fund without a date may need its (cached) history.
+    const times = await Promise.all(big.map((sym) => freshMoveTime(quotes[sym])));
+    for (const [i, sym] of big.entries()) {
       const q = quotes[sym];
-      const key = `${sym}|${day}`;
-      if (!q || Math.abs(q.changePct) < prefs.moveThreshold / 100 || moves.includes(key) || sent >= MAX_PER_RUN) continue;
-      // Only alert when the quote is from today (markets may be closed); funds: their latest trading day.
-      if (!(await isMoveFresh(q))) continue;
+      const t = times[i];
+      if (t === null || sent >= MAX_PER_RUN) continue;
+      const key = moveKey(sym, t);
+      if (moves.includes(key)) continue;
       const pct = `${q.changePct > 0 ? '+' : ''}${(q.changePct * 100).toFixed(1)}%`;
       await Notifications.scheduleNotificationAsync({
         content: {

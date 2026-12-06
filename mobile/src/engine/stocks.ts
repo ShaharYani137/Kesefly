@@ -9,6 +9,8 @@
  * Keep all access in this file so the provider can be swapped without touching the UI.
  */
 
+import { zoned, zoneOffset } from '@/engine/clock';
+
 export type Quote = {
   symbol: string;
   name: string;
@@ -93,6 +95,17 @@ type MayaFund = {
 };
 type MayaHistoryRow = { tradeDate: string; purchasePrice: number };
 
+/**
+ * Maya dates have no zone ("2026-12-04T00:00:00"): they are Israel time (the trading day's midnight).
+ * Parse them as Asia/Jerusalem, not the phone's zone. Dates with a zone are parsed as given. NaN when unreadable.
+ */
+export function parseMayaDate(s: string): number {
+  if (/(Z|[+-]\d\d:?\d\d)$/i.test(s)) return Date.parse(s);
+  const asUtc = Date.parse(/^\d{4}-\d\d-\d\d$/.test(s) ? `${s}T00:00:00Z` : `${s}Z`);
+  if (!Number.isFinite(asUtc)) return NaN;
+  return asUtc - zoneOffset('TLV', asUtc - 3 * 3600_000) * 3600_000;
+}
+
 /** Maya request timeout, same as the news feeds (news.ts: 12 s). */
 export const MAYA_TIMEOUT_MS = 12_000;
 
@@ -139,8 +152,8 @@ function fundHistory(symbol: string): Promise<HistoryPoint[]> {
   if (hit && Date.now() - hit.at < HIST_CACHE_MS) return hit.points;
   const points = maya<MayaHistoryRow[]>(`${id}/history`, { method: 'POST', body: '{}' }).then((rows) => {
     const pts = rows
-      .filter((r) => r.purchasePrice > 0 && Number.isFinite(Date.parse(r.tradeDate)))
-      .map((r) => ({ t: Date.parse(r.tradeDate), close: r.purchasePrice / 100 }))
+      .map((r) => ({ t: parseMayaDate(r.tradeDate), close: r.purchasePrice / 100 }))
+      .filter((p) => p.close > 0 && Number.isFinite(p.t))
       .sort((a, b) => a.t - b.t);
     if (pts.length < 2) throw new StockError('notFound');
     return pts;
@@ -172,7 +185,7 @@ async function fundQuote(sym: string): Promise<Quote> {
     open: prev,
     prevClose: prev,
     // Unknown as-of time stays 0 (unknown), never "now": a missing date must not make old prices look fresh.
-    time: (f.ratesAsOf && Date.parse(f.ratesAsOf)) || 0,
+    time: (f.ratesAsOf && parseMayaDate(f.ratesAsOf)) || 0,
     // Maya has about a month of prices: no 52-week range.
     yearHigh: null,
     yearLow: null,
@@ -192,14 +205,33 @@ export const MOVE_FRESH_MS = 18 * 3600_000;
 export const FUND_MOVE_FRESH_MS = 36 * 3600_000;
 
 /**
- * True when a quote is recent enough to alert on its daily move. Funds are judged by their latest
- * trading day: the quote's as-of date, or, when Maya gave none (time 0), the newest day in the fund's
- * price history (the shared, cached request). An unknown date is never fresh.
+ * The time of a quote's trading day when it is recent enough to alert on its daily move, else null.
+ * Funds are judged by their latest trading day: the quote's as-of date, or, when Maya gave none
+ * (time 0), the newest day in the fund's price history (the shared, cached request). An unknown
+ * date is never fresh.
  */
-export async function isMoveFresh(q: Pick<Quote, 'symbol' | 'time'>, now = Date.now()): Promise<boolean> {
-  if (!isFund(q.symbol)) return q.time > 0 && now - q.time <= MOVE_FRESH_MS;
+export async function freshMoveTime(q: Pick<Quote, 'symbol' | 'time'>, now = Date.now()): Promise<number | null> {
+  if (!isFund(q.symbol)) return q.time > 0 && now - q.time <= MOVE_FRESH_MS ? q.time : null;
   const day = q.time || (await fundHistory(q.symbol.toUpperCase()).then((p) => p.at(-1)?.t ?? 0, () => 0));
-  return day > 0 && now - day <= FUND_MOVE_FRESH_MS;
+  return day > 0 && now - day <= FUND_MOVE_FRESH_MS ? day : null;
+}
+
+/** Trading day of instant `t` as YYYY-MM-DD, in Israel time (covers TASE, funds and the US session). */
+export function tradeDay(t: number): string {
+  const z = zoned('TLV', t);
+  return `${z.year}-${String(z.month).padStart(2, '0')}-${String(z.day).padStart(2, '0')}`;
+}
+
+/**
+ * Dedupe key for a big-move alert: symbol + the quote's trading day, so one day's move alerts once
+ * even when it stays fresh across two calendar days (funds: 36 hours).
+ */
+export const moveKey = (symbol: string, t: number) => `${symbol}|${tradeDay(t)}`;
+
+/** Keeps the move keys of the last few days (longer than any freshness window), drops older ones. */
+export function pruneMoveKeys(keys: string[], now = Date.now()): string[] {
+  const oldest = tradeDay(now - 3 * 86400_000);
+  return keys.filter((k) => (k.split('|').pop() ?? '') >= oldest);
 }
 
 export async function getQuote(symbol: string, force = false): Promise<Quote> {
