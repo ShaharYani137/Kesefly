@@ -8,6 +8,7 @@ import { Appearance, AppState, Platform, useColorScheme, View } from 'react-nati
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { flushPendingSaves } from '@/state/account-vault';
 import { AppProvider, useApp } from '@/state/app-store';
 import { AuthProvider, useAuth } from '@/state/auth';
 // Imported for its side effect too: defines the chat background task at module scope.
@@ -112,9 +113,10 @@ function NotificationSync() {
 /**
  * Keeps the home-screen widgets in step with purchases, sales, dividends, language and currency:
  * Android widget (widget/task.tsx) and iOS WidgetKit widget (widget/ios.ts). The widgets read
- * the saved state, and this child effect runs before AppProvider's save effect, so the sync
- * waits a moment for the write. iOS also syncs when the app goes to the background, so the
- * widget starts from fresh prices.
+ * the saved state, which the stores write after a short quiet time (state/save-scheduler.ts), so
+ * the sync waits a moment for the changes to settle and then writes any pending save first
+ * (`flushPendingSaves`). iOS also syncs when the app goes to the background, so the widget starts
+ * from fresh prices.
  */
 function WidgetSync() {
   const { holdings, sales, dividends, lang, profile, hydrated } = useApp();
@@ -124,15 +126,17 @@ function WidgetSync() {
   useEffect(() => {
     if (!hydrated) return;
     const id = setTimeout(() => {
-      if (Platform.OS === 'android') refreshWidget().catch(() => {});
-      if (Platform.OS === 'ios') syncIosWidget().catch(() => {});
+      flushPendingSaves().then(() => {
+        if (Platform.OS === 'android') refreshWidget().catch(() => {});
+        if (Platform.OS === 'ios') syncIosWidget().catch(() => {});
+      });
     }, 800);
     return () => clearTimeout(id);
   }, [holdings, sales, dividends, lang, currency, hydrated, labOpen]);
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
     const sub = AppState.addEventListener('change', (st) => {
-      if (st === 'background') syncIosWidget().catch(() => {});
+      if (st === 'background') flushPendingSaves().then(() => syncIosWidget().catch(() => {}));
     });
     return () => sub.remove();
   }, []);

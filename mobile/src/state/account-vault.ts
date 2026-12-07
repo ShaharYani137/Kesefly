@@ -12,6 +12,9 @@
  *
  * Stores save only while `canSave(loadedAt)` is true: not during a swap, and not with data
  * loaded before the last swap (`generation()`). After a swap they reload (`onAccountSwitch`).
+ * Stores save after a short quiet time (state/save-scheduler.ts), so before a swap starts their
+ * pending changes are written to the live keys (`onBeforeSwitch`), while those keys still belong
+ * to the account that made the changes.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
@@ -35,6 +38,7 @@ const OWNER_KEY = 'kesefly/data-owner/v1';
 let paused = false;
 let gen = 0;
 const listeners = new Set<() => void>();
+const flushers = new Set<() => Promise<void>>();
 
 /** Bumps on every swap that changed the live data. */
 export const generation = () => gen;
@@ -46,6 +50,16 @@ export const canSave = (loadedAt: number) => !paused && loadedAt === gen;
 export function onAccountSwitch(fn: () => void): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
+}
+
+/**
+ * Called before a swap starts (and by `flushPendingSaves`); the swap waits for the returned promise,
+ * for at most FLUSH_TIMEOUT_MS. Stores write their pending changes here. Returns an unsubscribe
+ * function.
+ */
+export function onBeforeSwitch(fn: () => Promise<void>): () => void {
+  flushers.add(fn);
+  return () => flushers.delete(fn);
 }
 
 async function accountId(email: string): Promise<string> {
@@ -97,7 +111,29 @@ async function hasParked(id: string): Promise<boolean> {
   return saved.some(([, v]) => v !== null);
 }
 
+/** DESIGN DECISION: a swap waits at most 2 s for each store's pending write, then goes on. */
+export const FLUSH_TIMEOUT_MS = 2000;
+
+/**
+ * Writes the stores' pending changes now (each waited for at most FLUSH_TIMEOUT_MS). Also for code
+ * that reads the saved state, such as the home-screen widgets.
+ */
+export function flushPendingSaves(): Promise<void> {
+  const one = (fn: () => Promise<void>) => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<void>((r) => {
+      t = setTimeout(r, FLUSH_TIMEOUT_MS);
+    });
+    return Promise.race([Promise.resolve().then(fn).catch(() => {}), limit]).finally(() => clearTimeout(t));
+  };
+  return Promise.all([...flushers].map(one)).then(() => {});
+}
+
 async function run(swap: () => Promise<boolean>) {
+  // Pending store writes go to the live keys of the account that is still live, before it is
+  // parked. A write that is not done in time is skipped by the stores once the swap starts
+  // (save-scheduler.ts checks `canSave` right before writing).
+  await flushPendingSaves();
   paused = true;
   let changed = false;
   try {
