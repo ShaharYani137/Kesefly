@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getConversation, leaveConversation, listMembers, listMessages, markRead, MAX_BODY, type Member, type Message, myUserId, sendMessage } from '@/chat/api';
 import { subscribeMessages } from '@/chat/realtime';
+import { roomTitle } from '@/chat/room-title';
 import { fill, useApp } from '@/state/app-store';
 import { BackButton, IconButton, Row, Txt } from '@/ui/components';
 import { ChatAvatar, chatDay, isVerified, useChatError, VerifiedBadge } from '@/ui/chat-ui';
@@ -26,7 +27,9 @@ type Pending = { key: string; body: string; status: 'sending' | 'failed'; create
 type Item = { kind: 'msg'; m: Message } | { kind: 'pending'; p: Pending };
 
 export default function ChatRoomScreen() {
-  const { id, title: titleParam } = useLocalSearchParams<{ id: string; title?: string }>();
+  // Only the id is taken from the route. A `title` param (links, older callers) is ignored: the
+  // name comes from the server, so a crafted link cannot label a chat as someone else.
+  const { id } = useLocalSearchParams<{ id: string }>();
   const { s, lang, isRTL } = useApp();
   const { colors, type, isIOS } = useTokens();
   const errorText = useChatError();
@@ -38,9 +41,8 @@ export default function ChatRoomScreen() {
   const [pending, setPending] = useState<Pending[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [isGroup, setIsGroup] = useState(false);
-  /** 1:1 chat with a verified account: badge after the name in the header. */
-  const [peerVerified, setPeerVerified] = useState(false);
-  const [title, setTitle] = useState(titleParam ?? '');
+  /** The chat as the server returned it; null until loaded (header shows s.chat.room). */
+  const [conv, setConv] = useState<{ is_group: boolean; title: string | null } | null>(null);
   const [loading, setLoading] = useState(true);
   const [older, setOlder] = useState(true);
   const [draft, setDraft] = useState('');
@@ -59,18 +61,11 @@ export default function ChatRoomScreen() {
   useEffect(() => {
     let live = true;
     Promise.all([myUserId(), getConversation(id), listMembers(id), listMessages(id)])
-      .then(([uid, conv, mem, msgs]) => {
+      .then(([uid, c, mem, msgs]) => {
         if (!live) return;
         setMe(uid);
-        setIsGroup(conv?.is_group ?? false);
-        if (conv?.is_group && conv.title) setTitle(conv.title);
-        if (!conv?.is_group) {
-          const peer = mem.find((m) => m.user_id !== uid)?.profile;
-          if (peer) {
-            setTitle(peer.display_name || `@${peer.username}`);
-            setPeerVerified(isVerified(peer.username));
-          }
-        }
+        setIsGroup(c?.is_group ?? false);
+        setConv(c);
         setMembers(mem);
         setMessages(msgs);
         setOlder(msgs.length >= 50);
@@ -156,6 +151,14 @@ export default function ChatRoomScreen() {
       },
     ]);
 
+  // Header name from server data only (chat/room-title.ts). Before the chat loads: neutral label.
+  const room = useMemo(
+    () => (me ? roomTitle(conv, members, me, { group: s.chat.group, chat: s.chat.room }) : { title: s.chat.room, peerUsername: null }),
+    [conv, members, me, s.chat.group, s.chat.room],
+  );
+  const title = room.title;
+  /** 1:1 chat with a verified account: badge after the name in the header. */
+  const peerVerified = room.peerUsername !== null && isVerified(room.peerUsername);
   const names = useMemo(() => new Map(members.map((m) => [m.user_id, m.profile ? m.profile.display_name || `@${m.profile.username}` : '?'])), [members]);
   const verifiedIds = useMemo(() => new Set(members.filter((m) => isVerified(m.profile?.username)).map((m) => m.user_id)), [members]);
   const items: Item[] = useMemo(() => [...pending.map((p) => ({ kind: 'pending' as const, p })), ...messages.map((m) => ({ kind: 'msg' as const, m }))], [pending, messages]);
@@ -218,7 +221,8 @@ export default function ChatRoomScreen() {
       <View ref={kbRef} style={{ flex: 1, paddingBottom: kbInset }}>
         <Row style={{ paddingHorizontal: 4, paddingVertical: 6, gap: 8, borderBottomWidth: 0.5, borderColor: colors.separator }}>
           <BackButton onPress={() => router.back()} />
-          <ChatAvatar name={title} group={isGroup} size={36} />
+          {/* Letter only for a real peer name; '?' while loading or when the peer is unknown. */}
+          <ChatAvatar name={room.peerUsername ? title : ''} group={isGroup} size={36} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Row style={{ gap: 4 }}>
               <Txt variant="headline" numberOfLines={1} accessibilityRole="header" style={{ flexShrink: 1 }}>

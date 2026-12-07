@@ -42,6 +42,8 @@ const en = {
     sending: 'Sending…',
     loadOlder: 'Load earlier messages',
     leave: 'Leave chat',
+    /** Chat room header while the chat loads, or when its name is unknown. */
+    room: 'Chat',
     leaveConfirm: 'Leave this chat? You will no longer see its messages.',
     cancel: 'Cancel',
     today: 'Today',
@@ -96,6 +98,7 @@ const he: ChatStrings = {
     sending: 'נשלחת…',
     loadOlder: 'טעינת הודעות קודמות',
     leave: "יציאה מהצ'אט",
+    room: "צ'אט",
     leaveConfirm: "לצאת מהצ'אט? לא תראו יותר את ההודעות שלו.",
     cancel: 'ביטול',
     today: 'היום',

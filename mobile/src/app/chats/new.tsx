@@ -50,7 +50,7 @@ export default function NewChatScreen() {
     setError('');
     try {
       const id = await startDirect(p.id);
-      router.replace({ pathname: '/chats/[id]', params: { id, title: p.display_name || `@${p.username}` } });
+      router.replace({ pathname: '/chats/[id]', params: { id } });
     } catch (e) {
       setError(errorText(e));
       setBusy(false);
@@ -67,7 +67,7 @@ export default function NewChatScreen() {
     setError('');
     try {
       const id = await createGroup(groupName, picked.map((p) => p.id));
-      router.replace({ pathname: '/chats/[id]', params: { id, title: groupName.trim() } });
+      router.replace({ pathname: '/chats/[id]', params: { id } });
     } catch (e) {
       setError(errorText(e));
       setBusy(false);

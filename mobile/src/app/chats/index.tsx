@@ -126,7 +126,7 @@ export default function ChatsScreen() {
                     key={c.id}
                     accessibilityRole="button"
                     accessibilityLabel={c.unread ? `${title}, ${c.unread}` : title}
-                    onPress={() => router.push({ pathname: '/chats/[id]', params: { id: c.id, title } })}
+                    onPress={() => router.push({ pathname: '/chats/[id]', params: { id: c.id } })}
                     style={({ pressed }) => ({
                       flexDirection: 'row',
                       alignItems: 'center',
