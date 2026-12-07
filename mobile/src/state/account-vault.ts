@@ -53,8 +53,9 @@ export function onAccountSwitch(fn: () => void): () => void {
 }
 
 /**
- * Called before a swap starts; the swap waits for the returned promise. Stores write their pending
- * changes here. Returns an unsubscribe function.
+ * Called before a swap starts (and by `flushPendingSaves`); the swap waits for the returned promise,
+ * for at most FLUSH_TIMEOUT_MS. Stores write their pending changes here. Returns an unsubscribe
+ * function.
  */
 export function onBeforeSwitch(fn: () => Promise<void>): () => void {
   flushers.add(fn);
@@ -110,9 +111,29 @@ async function hasParked(id: string): Promise<boolean> {
   return saved.some(([, v]) => v !== null);
 }
 
+/** DESIGN DECISION: a swap waits at most 2 s for each store's pending write, then goes on. */
+export const FLUSH_TIMEOUT_MS = 2000;
+
+/**
+ * Writes the stores' pending changes now (each waited for at most FLUSH_TIMEOUT_MS). Also for code
+ * that reads the saved state, such as the home-screen widgets.
+ */
+export function flushPendingSaves(): Promise<void> {
+  const one = (fn: () => Promise<void>) => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<void>((r) => {
+      t = setTimeout(r, FLUSH_TIMEOUT_MS);
+    });
+    return Promise.race([Promise.resolve().then(fn).catch(() => {}), limit]).finally(() => clearTimeout(t));
+  };
+  return Promise.all([...flushers].map(one)).then(() => {});
+}
+
 async function run(swap: () => Promise<boolean>) {
-  // Pending store writes go to the live keys of the account that is still live, before it is parked.
-  await Promise.all([...flushers].map((fn) => Promise.resolve().then(fn).catch(() => {})));
+  // Pending store writes go to the live keys of the account that is still live, before it is
+  // parked. A write that is not done in time is skipped by the stores once the swap starts
+  // (save-scheduler.ts checks `canSave` right before writing).
+  await flushPendingSaves();
   paused = true;
   let changed = false;
   try {

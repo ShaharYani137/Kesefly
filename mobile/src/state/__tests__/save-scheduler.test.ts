@@ -358,3 +358,161 @@ describe('save scheduler: QA edge cases', () => {
     expect(async.get(KEY)).toBeUndefined();
   });
 });
+
+/** P-218 review fixes: write-time guard, flush time limit, maximum wait. */
+describe('save scheduler: review fixes', () => {
+  beforeEach(() => {
+    async.clear();
+    secure.clear();
+    writes.length = 0;
+    appStateListeners.clear();
+    vi.resetModules();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const settle = async () => {
+    for (let i = 0; i < 50; i++) await Promise.resolve();
+  };
+
+  it('writes queued behind a slow write during sign-out never reach the live keys or the next account', async () => {
+    const storage = (await import('@react-native-async-storage/async-storage')).default;
+    const { vault, sched } = await load();
+    const LAB = 'investapp/lab/v1';
+    await vault.openAccount('a@example.com');
+    const app = screen({ who: 'A', n: 1 }, vault.generation());
+    const lab = screen({ who: 'A', lab: 1 }, vault.generation());
+    const appSaver = sched.createSaveScheduler(KEY, app.snapshot);
+    const labSaver = sched.createSaveScheduler(LAB, lab.snapshot);
+    for (const saver of [appSaver, labSaver]) {
+      vault.onBeforeSwitch(() => saver.flush());
+      vault.onAccountSwitch(() => saver.cancel());
+    }
+
+    // Serial-queue model (as the native AsyncStorage): a write takes effect when it starts, and its
+    // promise resolves when the gate opens. The next two app-store writes are slow.
+    const gates: (() => void)[] = [];
+    let slow = 2;
+    const spy = vi.spyOn(storage, 'setItem').mockImplementation((k: string, v: string) => {
+      async.set(k, v);
+      if (k === KEY && slow > 0) {
+        slow -= 1;
+        return new Promise<void>((r) => gates.push(r));
+      }
+      return Promise.resolve();
+    });
+
+    appSaver.schedule();
+    labSaver.schedule();
+    await vi.advanceTimersByTimeAsync(400); // app n=1 started (slow), lab written
+    const signOut = vault.parkAccount(); // waits for app n=1
+    await settle();
+    app.s.value = { who: 'A', n: 2 };
+    appSaver.schedule();
+    await vi.advanceTimersByTimeAsync(400); // n=2 queued behind n=1
+    app.s.value = { who: 'A', n: 3 };
+    appSaver.schedule();
+    await vi.advanceTimersByTimeAsync(400); // n=3 queued behind n=2
+    lab.s.value = { who: 'A', lab: 2 };
+    labSaver.schedule();
+    gates.shift()?.(); // n=1 done: the flush resolves and the swap runs
+    await settle();
+    await signOut;
+    gates.shift()?.(); // let anything still queued run, after the live keys were cleared
+    await vi.advanceTimersByTimeAsync(5000);
+    await settle();
+
+    expect(async.get(KEY)).toBeUndefined();
+    expect(async.get(LAB)).toBeUndefined();
+    // Account B starts empty: nothing of A's was left on the live keys for it to claim.
+    await vault.openAccount('b@example.com');
+    expect(async.get(KEY)).toBeUndefined();
+    expect(async.get(LAB)).toBeUndefined();
+    spy.mockRestore();
+  });
+
+  it('a write that reaches the front of the queue during a swap is kept pending, not written', async () => {
+    const storage = (await import('@react-native-async-storage/async-storage')).default;
+    const { vault, sched } = await load();
+    await vault.openAccount('a@example.com');
+    const a = screen({ n: 1 }, vault.generation());
+    const saver = sched.createSaveScheduler(KEY, a.snapshot);
+
+    let releaseWrite = () => {};
+    const writeGate = new Promise<void>((r) => (releaseWrite = r));
+    const setSpy = vi.spyOn(storage, 'setItem').mockImplementationOnce(async (k: string, v: string) => {
+      async.set(k, v);
+      await writeGate;
+    });
+    saver.schedule();
+    await vi.advanceTimersByTimeAsync(400); // n=1 started, slow
+    a.s.value = { n: 2 };
+    saver.schedule();
+    void saver.flush(); // n=2 queued behind n=1
+
+    // Signing in again as the live owner: a swap that changes nothing, held open here.
+    let releaseSwap = () => {};
+    const swapGate = new Promise<void>((r) => (releaseSwap = r));
+    const getSpy = vi.spyOn(storage, 'getItem').mockImplementationOnce(async (k: string) => {
+      await swapGate;
+      return async.get(k) ?? null;
+    });
+    const swapping = vault.openAccount('a@example.com');
+    await settle();
+    expect(vault.canSave(vault.generation())).toBe(false); // swap running
+    releaseWrite(); // n=2 reaches the front of the queue during the swap
+    await settle();
+    expect(async.get(KEY)).toBe(JSON.stringify({ n: 1 }));
+    releaseSwap();
+    await swapping;
+    setSpy.mockRestore();
+    getSpy.mockRestore();
+    await saver.flush(); // same generation, swap over: written now
+    expect(async.get(KEY)).toBe(JSON.stringify({ n: 2 }));
+  });
+
+  it('a stuck flusher holds an account switch for at most 2 s', async () => {
+    const { vault } = await load();
+    expect(vault.FLUSH_TIMEOUT_MS).toBe(2000);
+    async.set(KEY, 'A-data');
+    await vault.openAccount('a@example.com');
+    vault.onBeforeSwitch(() => new Promise<void>(() => {}));
+    let done = false;
+    const switching = vault.openAccount('b@example.com').then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await switching;
+    expect(done).toBe(true);
+    expect(async.get(`${KEY}@${idOf('a@example.com')}`)).toBe('A-data');
+    expect(async.get(KEY)).toBeUndefined();
+  });
+
+  it('changes that never pause are still written every 2 s', async () => {
+    const { sched } = await load();
+    expect(sched.SAVE_MAX_WAIT_MS).toBe(2000);
+    const { s, snapshot } = screen({ n: 0 }, 0);
+    const saver = sched.createSaveScheduler(KEY, snapshot);
+    let n = 0;
+    const change = () => {
+      n += 1;
+      s.value = { n };
+      saver.schedule();
+    };
+    change();
+    for (let t = 100; t < 2000; t += 100) {
+      await vi.advanceTimersByTimeAsync(100);
+      change();
+    }
+    await vi.advanceTimersByTimeAsync(99);
+    expect(writes).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(1); // 2 s after the first change
+    expect(writes).toEqual([[KEY, JSON.stringify({ n: 20 })]]);
+    // The next burst gets its own 2 s limit; a pause of 400 ms still writes sooner.
+    change();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(writes).toHaveLength(2);
+  });
+});

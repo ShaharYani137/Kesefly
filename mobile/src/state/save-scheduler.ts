@@ -6,18 +6,23 @@
  * for SAVE_QUIET_MS; `flush()` writes a pending change at once (app to background or inactive,
  * unmount, and before an account switch: see account-vault.ts `onBeforeSwitch`).
  *
- * The write rule of state/account-vault.ts still holds, checked when the write happens, not when
- * it is scheduled: only state loaded in the current account generation is written (`canSave`), and
- * nothing is written during a swap. So a pending write for one account can never land on the live
+ * Changes that never stop for SAVE_QUIET_MS are still written every SAVE_MAX_WAIT_MS.
+ *
+ * The write rule of state/account-vault.ts still holds: only state loaded in the current account
+ * generation is written (`canSave`), and nothing is written during a swap. It is checked when the
+ * state is taken, and again right before `setItem` starts, because a write can wait in the queue
+ * behind a slow one while a swap begins. So a write for one account can never land on the live
  * key after it belongs to another account, and nothing is written before a good load.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
 
-import { canSave } from './account-vault';
+import { canSave, generation } from './account-vault';
 
 /** DESIGN DECISION: write after 400 ms without changes (fast taps and typing make one write). */
 export const SAVE_QUIET_MS = 400;
+/** DESIGN DECISION: with changes that never pause (holding a stepper), still write every 2 s. */
+export const SAVE_MAX_WAIT_MS = 2000;
 
 /**
  * The state to write. `loadedAt` is the account generation that state was loaded in, or -1 when it
@@ -38,15 +43,20 @@ export function createSaveScheduler(
   key: string,
   snapshot: () => SaveSnapshot,
   quietMs: number = SAVE_QUIET_MS,
+  maxWaitMs: number = SAVE_MAX_WAIT_MS,
 ): SaveScheduler {
   let timer: ReturnType<typeof setTimeout> | null = null;
+  /** Started by the first change after a write; not restarted by later changes. */
+  let maxTimer: ReturnType<typeof setTimeout> | null = null;
   let dirty = false;
   /** Writes run one after another, so an older state never lands after a newer one. */
   let chain: Promise<void> = Promise.resolve();
 
   const clear = () => {
     if (timer !== null) clearTimeout(timer);
+    if (maxTimer !== null) clearTimeout(maxTimer);
     timer = null;
+    maxTimer = null;
   };
 
   const writeNow = () => {
@@ -63,19 +73,27 @@ export function createSaveScheduler(
       return;
     }
     dirty = false;
-    chain = chain.then(() =>
-      AsyncStorage.setItem(key, json).catch(() => {
+    const at = snap.loadedAt;
+    chain = chain.then(() => {
+      // Checked again: a swap may have started while this write waited behind an earlier one.
+      if (!canSave(at)) {
+        // Same account, swap still running: keep it pending. Another account: drop it.
+        if (at === generation()) dirty = true;
+        return;
+      }
+      return AsyncStorage.setItem(key, json).catch(() => {
         // Not saved: keep it pending so the next change or flush tries again.
         dirty = true;
-      }),
-    );
+      });
+    });
   };
 
   return {
     schedule() {
       dirty = true;
-      clear();
+      if (timer !== null) clearTimeout(timer);
       timer = setTimeout(writeNow, quietMs);
+      if (maxTimer === null) maxTimer = setTimeout(writeNow, maxWaitMs);
     },
     flush() {
       writeNow();
