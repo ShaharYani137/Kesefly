@@ -820,8 +820,8 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 6. **Still open, recommendations unchanged:** P-219 (yes, low priority, with P-089); P-191 + P-192, P-183 (yes); P-173; P-160 + P-161 + P-174 part 1; P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
 
 **Done (awaiting your merge)**
-- P-216: a link can no longer send a question to the assistant by itself (it fills the box; you tap Send) or show a fake chat name; hidden right-to-left trick characters are removed. [#54](https://github.com/ShaharYani137/Kesefly/pull/54). qa-tester PASS, security-guardian PASS after one fix. Needs a quick phone check in EN/HE.
-- P-218: the app saves its data after a short pause instead of on every tap, and at once when you leave the app or switch account. [#55](https://github.com/ShaharYani137/Kesefly/pull/55) (merge #25 first). First review failed (a rare sign-out race could leave one account's data for the next); fixed, then qa-tester PASS and security-guardian PASS.
+- P-216: a link can no longer send a question to the assistant by itself (it fills the box; you tap Send) or show a fake chat name; hidden right-to-left trick characters are removed. [#54](https://github.com/ShaharYani137/Kesefly/pull/54). qa-tester PASS, security-guardian PASS after one fix. PR checks green. Needs a quick phone check in EN/HE.
+- P-218: the app saves its data after a short pause instead of on every tap, and at once when you leave the app or switch account. [#55](https://github.com/ShaharYani137/Kesefly/pull/55) (merge #25 first). First review failed (a rare sign-out race could leave one account's data for the next); fixed, then qa-tester PASS and security-guardian PASS. PR checks green (after a small lint fix).
 - From before: #5–#53.
 
 **Security**
