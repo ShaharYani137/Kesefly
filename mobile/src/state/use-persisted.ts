@@ -18,7 +18,7 @@ import { AppState } from 'react-native';
 
 import { generation, onAccountSwitch, onBeforeSwitch } from './account-vault';
 import { editsFor, loadPersisted, replayEdits, type TaggedEdit } from './persisted';
-import { createSaveScheduler, flushWhenLeavingForeground } from './save-scheduler';
+import { createSaveScheduler, flushWhenLeavingForeground, type SaveScheduler } from './save-scheduler';
 
 type Edit<T> = (s: T) => T;
 
@@ -57,9 +57,17 @@ export function usePersisted<T extends object>(key: string, { initial, fresh, me
    * is still the old (default or previous account's) data.
    */
   const currentLoadedAt = useRef(-1);
-  const [saver] = useState(() =>
-    createSaveScheduler(key, () => ({ value: current.current, loadedAt: currentLoadedAt.current })),
-  );
+  /** The one save scheduler of this store, created on first use (in an effect or callback only). */
+  const saverRef = useRef<SaveScheduler | null>(null);
+  const getSaver = useCallback(() => {
+    if (saverRef.current === null) {
+      saverRef.current = createSaveScheduler(key, () => ({
+        value: current.current,
+        loadedAt: currentLoadedAt.current,
+      }));
+    }
+    return saverRef.current;
+  }, [key]);
 
   const update = useCallback((fn: Edit<T>) => {
     pending.current?.push({ gen: screenGen.current, fn });
@@ -71,7 +79,7 @@ export function usePersisted<T extends object>(key: string, { initial, fresh, me
       const at = generation();
       const mine = ++seq.current;
       // The previous account's changes were written before the switch (onBeforeSwitch).
-      if (fromScratch) saver.cancel();
+      if (fromScratch) getSaver().cancel();
       // Edits from before an account switch belong to the previous account.
       if (fromScratch || !pending.current) pending.current = [];
       onLoadStart?.(fromScratch);
@@ -105,7 +113,7 @@ export function usePersisted<T extends object>(key: string, { initial, fresh, me
           if (mine === seq.current) fail();
         });
     },
-    [key, fresh, merge, onLoadStart, saver],
+    [key, fresh, merge, onLoadStart, getSaver],
   );
 
   useEffect(() => {
@@ -125,18 +133,19 @@ export function usePersisted<T extends object>(key: string, { initial, fresh, me
   useEffect(() => {
     current.current = state;
     currentLoadedAt.current = hydrated ? loadedAt.current : -1;
-    if (hydrated) saver.schedule();
-  }, [state, hydrated, saver]);
+    if (hydrated) getSaver().schedule();
+  }, [state, hydrated, getSaver]);
 
   // Write pending changes before an account switch, when the app leaves the foreground, and on unmount.
-  useEffect(() => onBeforeSwitch(() => saver.flush()), [saver]);
+  useEffect(() => onBeforeSwitch(() => getSaver().flush()), [getSaver]);
   useEffect(() => {
+    const saver = getSaver();
     const stop = flushWhenLeavingForeground(saver);
     return () => {
       stop();
       void saver.flush();
     };
-  }, [saver]);
+  }, [getSaver]);
 
   return { state, update, hydrated, loadFailed };
 }
