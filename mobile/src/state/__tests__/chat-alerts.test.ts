@@ -157,3 +157,56 @@ describe('checkChats deadline edge cases (P-121 QA)', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe('chat alert cap (P-211)', () => {
+  // 7 chats with new messages, newest first (the order listConversations returns).
+  const seven = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id, i) => conv(id, `2026-12-07T10:0${9 - i}:00Z`));
+
+  beforeEach(() => {
+    m.store.clear();
+    m.store.set('investapp/state/v1', JSON.stringify({ lang: 'en' }));
+    m.listConversations.mockReset().mockResolvedValue(seven);
+    m.notify.mockReset().mockResolvedValue('id');
+    m.badge.mockReset().mockResolvedValue(true);
+    vi.resetModules();
+  });
+
+  it('planChatAlerts: posts the newest 5 and leaves the other 2 unmarked', async () => {
+    const { planChatAlerts } = await import('@/state/chat-alerts');
+    const { post, marks } = planChatAlerts(seven, {}, false);
+    expect(post.map((c) => c.id)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(marks).toEqual({});
+  });
+
+  it('planChatAlerts: after the first 5 are marked, the remaining 2 are posted', async () => {
+    const { planChatAlerts } = await import('@/state/chat-alerts');
+    const first = Object.fromEntries(seven.slice(0, 5).map((c) => [c.id, c.last_at]));
+    const { post, marks } = planChatAlerts(seven, first, false);
+    expect(post.map((c) => c.id)).toEqual(['f', 'g']);
+    expect(marks).toEqual(first);
+  });
+
+  it('planChatAlerts: quiet mode posts nothing and marks all 7', async () => {
+    const { planChatAlerts } = await import('@/state/chat-alerts');
+    const { post, marks } = planChatAlerts(seven, {}, true);
+    expect(post).toEqual([]);
+    expect(Object.keys(marks).sort()).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g']);
+  });
+
+  it('planChatAlerts: drops marks of chats the user left', async () => {
+    const { planChatAlerts } = await import('@/state/chat-alerts');
+    const { marks } = planChatAlerts(seven, { gone: '2026-01-01T00:00:00Z', a: seven[0].last_at }, false);
+    expect(marks).toEqual({ a: seven[0].last_at });
+  });
+
+  it('checkChats: 7 unread chats are all posted over two runs, each once', async () => {
+    const { checkChats } = await import('@/state/chat-alerts');
+    expect(await checkChats()).toBe(5);
+    expect(Object.keys(notified() ?? {}).sort()).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(await checkChats()).toBe(2);
+    expect(await checkChats()).toBe(0);
+    const urls = m.notify.mock.calls.map((call) => call[0].content.data.url);
+    expect(urls).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => `/chats/${id}`));
+    expect(Object.keys(notified() ?? {}).sort()).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g']);
+  });
+});

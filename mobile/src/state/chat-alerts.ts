@@ -8,8 +8,9 @@
  *
  * One notification per chat that has a message newer than the last one we notified about:
  * "Name: last message" (1:1) or "Group: last message", plus "+N more" when several are unread.
- * At most 5 per run. The app icon badge shows the total unread count (on launchers that
- * support badges).
+ * At most 5 per run; only the chats actually posted are marked, so the rest are posted on the
+ * next run (P-211). The app icon badge shows the total unread count (on launchers that support
+ * badges).
  *
  * The task reads language and sound straight from AsyncStorage, because it may run with no UI
  * mounted. Signed out or device mode: nothing is checked and the badge is cleared.
@@ -41,7 +42,7 @@ const PREVIEW_LEN = 120;
 
 type Saved = { lang?: Lang; prefs?: Partial<Prefs> };
 /** Conversation id -> `last_at` of the newest message already notified. */
-type Notified = Record<string, string>;
+export type Notified = Record<string, string>;
 
 async function readSaved(): Promise<{ lang: Lang; sound: SoundId }> {
   try {
@@ -86,6 +87,24 @@ function chatName(c: Conversation, lang: Lang): string {
 }
 
 /**
+ * Pure planning step of `checkChats` (P-211). `post`: chats to notify this run (at most
+ * MAX_PER_RUN, in list order). `marks`: the notified marks to keep before posting: old marks of
+ * chats the user is still in, plus, in quiet mode only, every fresh chat. Chats that are fresh
+ * but not in `post` stay unmarked, so the next run posts them.
+ */
+export function planChatAlerts(convs: Conversation[], notified: Notified, quiet: boolean): { post: Conversation[]; marks: Notified } {
+  const fresh = convs.filter((c) => (c.unread ?? 0) > 0 && c.last_at && c.last_at !== notified[c.id] && c.last_at > (notified[c.id] ?? ''));
+  const marks: Notified = {};
+  // Keep marks only for chats the user is still in.
+  for (const c of convs) if (notified[c.id]) marks[c.id] = notified[c.id];
+  if (quiet) {
+    for (const c of fresh) marks[c.id] = c.last_at;
+    return { post: [], marks };
+  }
+  return { post: fresh.slice(0, MAX_PER_RUN), marks };
+}
+
+/**
  * Checks for new messages and posts notifications. Returns the number posted.
  * `quiet`: update the badge and the "already notified" marks, but post nothing (app on screen).
  */
@@ -105,20 +124,16 @@ export async function checkChats(quiet = false): Promise<number> {
   }
   await updateChatBadge(convs);
 
-  const notified = await readNotified();
-  const fresh = convs.filter((c) => (c.unread ?? 0) > 0 && c.last_at && c.last_at !== notified[c.id] && c.last_at > (notified[c.id] ?? ''));
-  const next: Notified = {};
-  // Keep marks only for chats the user is still in.
-  for (const c of convs) if (notified[c.id]) next[c.id] = notified[c.id];
+  const { post, marks: next } = planChatAlerts(convs, await readNotified(), quiet);
   const markSeen = () => AsyncStorage.setItem(NOTIFIED_KEY, JSON.stringify(next));
 
   let sent = 0;
-  if (!quiet && fresh.length) {
+  if (post.length) {
     const { lang, sound } = await readSaved();
     const s = STRINGS[lang].chat;
     const he = lang === 'he';
     await ensureChatChannel(lang, sound);
-    for (const c of fresh.slice(0, MAX_PER_RUN)) {
+    for (const c of post) {
       // Out of time: stop; the chats not posted yet stay unmarked for the next run.
       if (run.passed()) return sent;
       const preview = (c.last_body ?? '').replace(/\s+/g, ' ').trim().slice(0, PREVIEW_LEN);
@@ -138,7 +153,7 @@ export async function checkChats(quiet = false): Promise<number> {
       await markSeen();
     }
   }
-  for (const c of fresh) next[c.id] = c.last_at;
+  // Only posted chats (or, in quiet mode, all fresh ones) are marked; the rest post next run (P-211).
   await markSeen();
   return sent;
 }
