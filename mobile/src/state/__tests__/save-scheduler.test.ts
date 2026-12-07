@@ -236,3 +236,125 @@ describe('save scheduler', () => {
     expect(async.get(KEY)).toBe(JSON.stringify({ who: 'B' }));
   });
 });
+
+/** QA review of P-218: write order, failing flushers and failed writes around an account switch. */
+describe('save scheduler: QA edge cases', () => {
+  beforeEach(() => {
+    async.clear();
+    secure.clear();
+    writes.length = 0;
+    appStateListeners.clear();
+    vi.resetModules();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const settle = async () => {
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+  };
+
+  it('does not start a newer write until the older one has finished', async () => {
+    const storage = (await import('@react-native-async-storage/async-storage')).default;
+    const { sched } = await load();
+    const { s, snapshot } = screen({ n: 1 }, 0);
+    const saver = sched.createSaveScheduler(KEY, snapshot);
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const spy = vi.spyOn(storage, 'setItem').mockImplementationOnce(async (k: string, v: string) => {
+      await gate;
+      writes.push([k, v]);
+      async.set(k, v);
+    });
+
+    saver.schedule();
+    await vi.advanceTimersByTimeAsync(400); // write of n=1 started, still running
+    s.value = { n: 2 };
+    saver.schedule();
+    const flushed = saver.flush(); // write of n=2 waits behind it
+    await settle();
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(async.get(KEY)).toBeUndefined();
+    release();
+    await flushed;
+    spy.mockRestore();
+    expect(writes.map(([, v]) => v)).toEqual([JSON.stringify({ n: 1 }), JSON.stringify({ n: 2 })]);
+    expect(async.get(KEY)).toBe(JSON.stringify({ n: 2 }));
+  });
+
+  it('a flusher that throws or rejects does not stop the account switch', async () => {
+    const { vault } = await load();
+    async.set(KEY, 'A-data');
+    await vault.openAccount('a@example.com');
+    vault.onBeforeSwitch(() => {
+      throw new Error('sync throw');
+    });
+    vault.onBeforeSwitch(() => Promise.reject(new Error('rejected')));
+    await vault.openAccount('b@example.com');
+    expect(async.get(`${KEY}@${idOf('a@example.com')}`)).toBe('A-data');
+    expect(async.get(KEY)).toBeUndefined();
+    expect(vault.canSave(vault.generation())).toBe(true);
+  });
+
+  it('an unsubscribed flusher is not waited for', async () => {
+    const { vault } = await load();
+    await vault.openAccount('a@example.com');
+    const off = vault.onBeforeSwitch(() => new Promise<void>(() => {}));
+    off();
+    await vault.parkAccount(); // would never resolve if the stuck flusher were still registered
+    expect(vault.canSave(vault.generation())).toBe(true);
+  });
+
+  it('a failed pre-switch write does not block the switch, and nothing lands on the cleared live key', async () => {
+    const storage = (await import('@react-native-async-storage/async-storage')).default;
+    const { vault, sched } = await load();
+    await vault.openAccount('a@example.com');
+    const a = screen({ n: 1 }, vault.generation());
+    const saver = sched.createSaveScheduler(KEY, a.snapshot);
+    vault.onBeforeSwitch(() => saver.flush());
+    vault.onAccountSwitch(() => saver.cancel());
+    const spy = vi.spyOn(storage, 'setItem').mockRejectedValueOnce(new Error('disk full'));
+    saver.schedule();
+    await vault.parkAccount();
+    spy.mockRestore();
+    // The change that could not be written is lost (not parked) ...
+    expect(async.get(`${KEY}@${idOf('a@example.com')}`)).toBeUndefined();
+    // ... and is never retried onto the live key, which now belongs to nobody.
+    await vi.advanceTimersByTimeAsync(5000);
+    await saver.flush();
+    expect(async.get(KEY)).toBeUndefined();
+  });
+
+  it('a change scheduled while the pre-switch flush runs is written under A before the swap', async () => {
+    const storage = (await import('@react-native-async-storage/async-storage')).default;
+    const { vault, sched } = await load();
+    await vault.openAccount('a@example.com');
+    const a = screen({ who: 'A', n: 1 }, vault.generation());
+    const saver = sched.createSaveScheduler(KEY, a.snapshot);
+    vault.onBeforeSwitch(() => saver.flush());
+    vault.onAccountSwitch(() => saver.cancel());
+
+    let release = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    // Serial-queue model (as the native AsyncStorage): the write takes effect when it starts.
+    const spy = vi.spyOn(storage, 'setItem').mockImplementationOnce(async (k: string, v: string) => {
+      async.set(k, v);
+      await gate;
+    });
+    saver.schedule();
+    const switching = vault.openAccount('b@example.com');
+    await settle(); // the flush has started and waits for the slow write of n=1
+    a.s.value = { who: 'A', n: 2 };
+    saver.schedule();
+    await vi.advanceTimersByTimeAsync(400); // n=2 queued behind n=1, still before the swap
+    release();
+    await switching;
+    spy.mockRestore();
+    await vi.advanceTimersByTimeAsync(5000);
+    await saver.flush();
+
+    expect(async.get(`${KEY}@${idOf('a@example.com')}`)).toBe(JSON.stringify({ who: 'A', n: 2 }));
+    expect(async.get(KEY)).toBeUndefined();
+  });
+});
