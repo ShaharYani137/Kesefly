@@ -14,6 +14,8 @@
  */
 import TASE from '@/data/tase-securities.json';
 
+import { textTooLarge, tooManyRows } from './import-limits';
+
 export type ImportKind = 'buy' | 'sell' | 'dividend';
 
 export type ImportRow = {
@@ -41,6 +43,12 @@ export type ImportResult = {
   issues: ImportIssue[];
   /** Rows that were not trades (deposits, interest, totals): skipped quietly. */
   skipped: number;
+  /**
+   * Set when the import is refused for size (engine/import-limits.ts): 'text' = pasted text too
+   * large (not parsed), 'rows' = too many records (`rows` is then empty and `found` has the count).
+   */
+  limit?: 'text' | 'rows';
+  found?: number;
 };
 
 type TaseRow = [string, string, string, string, string];
@@ -329,7 +337,10 @@ function parseTable(rows: string[][]): ImportResult {
 }
 
 export function parseImport(text: string): ImportResult {
+  if (textTooLarge(text)) return { format: 'unknown', rows: [], issues: [], skipped: 0, limit: 'text' };
   const rows = parseCsv(text);
-  if (rows.some((r) => r[1] === 'Header' && (r[0] === 'Trades' || r[0] === 'Dividends'))) return parseIbkr(rows);
-  return parseTable(rows);
+  const result = rows.some((r) => r[1] === 'Header' && (r[0] === 'Trades' || r[0] === 'Dividends')) ? parseIbkr(rows) : parseTable(rows);
+  // Refuse rather than cut: a silently partial import would look complete.
+  if (tooManyRows(result.rows.length)) return { ...result, rows: [], issues: [], limit: 'rows', found: result.rows.length };
+  return result;
 }
