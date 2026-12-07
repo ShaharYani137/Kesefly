@@ -500,3 +500,9 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-12-06 20:40 | Pushed both branches; opened PR #50 (P-204) and #51 (P-210, stacked on #49) | PR #50, #51 | Done |
 | 2026-12-06 20:45 | Recorded P-211..P-217 (P-211..P-216 approved, P-217 rejected as duplicate of P-009); P-204, P-210 done; evening Boss update; Session 37 entry | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
 | 2026-12-06 20:50 | PR #50 and #51 checks green (typecheck, lint, vitest) | PR #50, #51 | Done |
+| 2026-12-07 08:45 | Boss morning cycle: no human replies, merges or comments since 2026-12-06 evening; main unchanged (a69a977) | — | Done |
+| 2026-12-07 08:50 | Audits: security-guardian (1 proposal) and performance-engineer (1 proposal + P-047 scope note), read-only on main | — | Done |
+| 2026-12-07 08:50 | IMPLEMENT P-211 on `agents/2026-12-07-chat-alert-cap` (from P-121 branch), commit 1f6d184; P-205 on `agents/2026-12-07-import-cap` (main + P-016), commit 036c0a0 | `mobile/src/state/chat-alerts.ts`, `chat-alerts.test.ts`; `import-limits.ts`, `csv-import.ts`, `app-store.tsx`, `import.tsx`, `money.ts`, `import-limits.test.ts` | Done |
+| 2026-12-07 09:00 | Reviews: qa-tester PASS (P-211, P-205), security-guardian PASS (both) | — | Done |
+| 2026-12-07 09:05 | Pushed both branches; opened PR #52 (P-211, stacked on #29) and #53 (P-205) | PR #52, #53 | Done |
+| 2026-12-07 09:10 | Recorded P-218 (approved) and P-219 (needs-human); P-205, P-211 done; P-047 note; morning Boss update; Session 38 entry | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |

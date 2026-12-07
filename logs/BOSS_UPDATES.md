@@ -780,3 +780,29 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - P-216 (above). P-217 rejected (duplicate of P-009).
 
 **Next:** P-211 and P-205 next cycle. Next audit: security-guardian + performance-engineer.
+
+## 2026-12-07 morning
+
+**Still blocked locally:** there is no npm registry here, so full typecheck, lint and vitest run only in PR checks. No replies, merges or comments since last evening. 50 agent PRs are open; this cycle opened two.
+
+**Waiting for you**
+1. **P-182: anyone can push a fake "Kesefly update" onto Android phones** (public debug signing key). **Recommendation: yes, soon.**
+2. **P-159: "Forgot password" can hand someone your login.** **Recommendation: yes.** Check the Site URL in Supabase → Auth → URL Configuration, or hide "Forgot password".
+3. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** 48 checked fixes are stacked on it.
+4. **P-196: someone holding your unlocked phone can change your Kesefly PIN without the old one.** **Recommendation: yes**, with P-017 and P-152.
+5. **New, P-219: device-account passwords are stored with a fast hash**, so a copied phone backup could reveal a reused password. Fix needs a slower hash (maybe a small crypto library). **Recommendation: yes, low priority**, together with P-089.
+6. **Still open, recommendations unchanged:** P-191 + P-192, P-183 (yes); P-173; P-160 + P-161 + P-174 part 1; P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-211: with 6+ chats holding new messages, the oldest now alert on the next check instead of never. [#52](https://github.com/ShaharYani137/Kesefly/pull/52) (merge #29 first). qa-tester PASS, security-guardian PASS.
+- P-205: a very large CSV import is refused with a clear EN/HE message instead of growing saved data past what Android can read back. [#53](https://github.com/ShaharYani137/Kesefly/pull/53). qa-tester PASS, security-guardian PASS. Needs a device look at the messages in both languages.
+- From before: #5–#51.
+
+**Security**
+- P-219 (low, needs-human): above. security-guardian found nothing else new: no logging of personal data, AI key only in SecureStore and the auth header, Supabase functions check the caller.
+
+**Approved / rejected since last update**
+- P-218 (approved): the app saves its whole state on every tap or keystroke; save after a short pause and on going to background.
+- P-047 scope widened: the Lab hub's 30 s quote poll also runs hidden under the ticket screen.
+
+**Next:** P-216 and P-218 next cycle. Next audit: connectivity-engineer + ios-specialist.

@@ -546,3 +546,10 @@ One section per working session. Newest at bottom.
 - **Work done:** no human replies or merges since morning. Audits by connectivity-engineer and qa-tester produced P-211..P-215; the P-204 security review added P-216, the P-210 implementation P-217. Implemented P-204 (PR #50) and P-210 (PR #51, stacked on #49); both failed first QA, were fixed and passed re-review; security-guardian passed both.
 - **Decisions:** approved P-211..P-216, rejected P-217 (duplicate of P-009). No new needs-human items.
 - **Next steps:** confirm PR checks on #50 and #51; next cycle P-211 and P-205; next audit security-guardian + performance-engineer.
+
+## Session 38 — 2026-12-07 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** one Boss cycle: check changes, audit (security-guardian + performance-engineer), decide, implement up to 2 approved items, log.
+- **Work done:** no human activity since last cycle. Audits gave P-218 (approved) and P-219 (needs-human) plus a P-047 scope note. Implemented P-211 (PR #52, stacked on #29) and P-205 (PR #53); qa-tester and security-guardian PASS on both.
+- **Decisions:** P-211 fixed by marking only posted chats (no new strings). P-205 refuses over-limit imports rather than cutting them. P-218 approved after P-107 (#25).
+- **Next steps:** P-216 and P-218; audit connectivity-engineer + ios-specialist. Humans: merge #5 first, answer the gate items.
