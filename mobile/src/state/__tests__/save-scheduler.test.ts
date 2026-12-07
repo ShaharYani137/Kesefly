@@ -516,3 +516,62 @@ describe('save scheduler: review fixes', () => {
     expect(writes).toHaveLength(2);
   });
 });
+
+/** QA re-review of P-218: flushPendingSaves as used by the widget sync (app/_layout.tsx). */
+describe('flushPendingSaves (widget sync)', () => {
+  beforeEach(() => {
+    async.clear();
+    secure.clear();
+    writes.length = 0;
+    appStateListeners.clear();
+    vi.resetModules();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('resolves only after pending changes are saved, so a reader right after sees fresh state', async () => {
+    const { vault, sched } = await load();
+    await vault.openAccount('a@example.com');
+    const a = screen({ holdings: ['AAPL'] }, vault.generation());
+    const saver = sched.createSaveScheduler(KEY, a.snapshot);
+    vault.onBeforeSwitch(() => saver.flush());
+    saver.schedule(); // quiet time not over yet
+    await vault.flushPendingSaves();
+    expect(async.get(KEY)).toBe(JSON.stringify({ holdings: ['AAPL'] }));
+    // The debounce timer was cleared with the write: no second write later.
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(writes).toHaveLength(1);
+  });
+
+  it('a stuck store delays the reader by at most 2 s and does not hold back the other stores', async () => {
+    const { vault, sched } = await load();
+    await vault.openAccount('a@example.com');
+    const a = screen({ n: 1 }, vault.generation());
+    const saver = sched.createSaveScheduler(KEY, a.snapshot);
+    vault.onBeforeSwitch(() => saver.flush());
+    vault.onBeforeSwitch(() => new Promise<void>(() => {}));
+    saver.schedule();
+    let done = false;
+    const p = vault.flushPendingSaves().then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(async.get(KEY)).toBe(JSON.stringify({ n: 1 }));
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(2000);
+    await p;
+    expect(done).toBe(true);
+  });
+
+  it('never writes during a swap or before a good load', async () => {
+    const { vault, sched } = await load();
+    async.set(KEY, 'saved-data');
+    const s = screen({ defaults: true }, -1);
+    const saver = sched.createSaveScheduler(KEY, s.snapshot);
+    vault.onBeforeSwitch(() => saver.flush());
+    saver.schedule();
+    await vault.flushPendingSaves();
+    expect(async.get(KEY)).toBe('saved-data');
+    expect(writes).toHaveLength(0);
+  });
+});
