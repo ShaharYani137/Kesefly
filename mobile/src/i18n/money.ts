@@ -136,6 +136,9 @@ const en = {
     importBtn: 'Import {n} records',
     done: 'Imported {n} records.',
     nothing: 'Nothing new to import.',
+    tooLarge: 'This file is too big to read here (over {mb} MB). Export a shorter date range, for example one year at a time, and import each part.',
+    tooManyRows: 'This file has {n} records. Kesefly can import up to {max} at a time. Export a shorter date range and import it in parts.',
+    storageFull: 'Kesefly keeps your records on this phone, and there is not enough room to save these {n} records with the rest of your portfolio. Nothing was imported, and your saved records did not change.',
     privacy: 'The file is read on this phone only. Nothing is uploaded.',
   },
   compare: {
@@ -295,6 +298,9 @@ const he: MoneyStrings = {
     importBtn: 'ייבוא {n} רשומות',
     done: 'יובאו {n} רשומות.',
     nothing: 'אין שום דבר חדש לייבוא.',
+    tooLarge: 'הקובץ גדול מדי לקריאה כאן (יותר מ-{mb} מגה-בייט). ייצאו טווח תאריכים קצר יותר, למשל שנה אחת בכל פעם, וייבאו כל חלק בנפרד.',
+    tooManyRows: 'בקובץ יש {n} רשומות. כספלי יכולה לייבא עד {max} בכל פעם. ייצאו טווח תאריכים קצר יותר וייבאו אותו בחלקים.',
+    storageFull: 'כספלי שומרת את הרשומות שלכם בטלפון הזה, ואין מספיק מקום לשמור את {n} הרשומות האלה יחד עם שאר התיק. שום דבר לא יובא, והרשומות השמורות לא השתנו.',
     privacy: 'הקובץ נקרא בטלפון הזה בלבד. שום דבר לא עולה לרשת.',
   },
   compare: {

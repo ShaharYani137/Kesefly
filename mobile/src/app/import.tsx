@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { type ImportResult, type ImportRow, parseImport } from '@/engine/csv-import';
+import { IMPORT_LIMITS } from '@/engine/import-limits';
 import { formatPrice } from '@/engine/stocks';
 import { fill, useApp } from '@/state/app-store';
 import { alertDir } from '@/ui/bidi';
@@ -67,11 +68,15 @@ export default function ImportScreen() {
       return;
     }
     const opt = (v: number) => (v ? v : undefined);
-    importRecords({
+    const saved = importRecords({
       lots: fresh.filter((r) => r.kind === 'buy').map((r) => ({ symbol: r.symbol, shares: r.shares, buyPrice: r.price, date: r.date, fee: opt(r.fee) })),
       sales: fresh.filter((r) => r.kind === 'sell').map((r) => ({ symbol: r.symbol, shares: r.shares, price: r.price, date: r.date, fee: opt(r.fee) })),
       dividends: fresh.filter((r) => r.kind === 'dividend').map((r) => ({ symbol: r.symbol, amount: r.amount, tax: opt(r.tax), date: r.date })),
     });
+    if (!saved) {
+      alertDir(isRTL, s.importer.title, fill(s.importer.storageFull, { n: fresh.length.toLocaleString('en-US') }));
+      return;
+    }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     alertDir(isRTL, s.importer.title, fill(s.importer.done, { n: fresh.length }), [{ text: s.common.done, onPress: () => router.back() }]);
   };
@@ -145,7 +150,15 @@ export default function ImportScreen() {
         ) : null}
       </Row>
 
-      {result ? (
+      {result?.limit ? (
+        <Card>
+          <Txt variant="subhead" color="danger">
+            {result.limit === 'text'
+              ? fill(s.importer.tooLarge, { mb: IMPORT_LIMITS.maxTextBytes / 1_000_000 })
+              : fill(s.importer.tooManyRows, { n: (result.found ?? 0).toLocaleString('en-US'), max: IMPORT_LIMITS.maxRows.toLocaleString('en-US') })}
+          </Txt>
+        </Card>
+      ) : result ? (
         result.format === 'unknown' ? (
           <Card>
             <Txt variant="subhead" color="danger">

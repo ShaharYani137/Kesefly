@@ -10,6 +10,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { canSave, generation, onAccountSwitch } from './account-vault';
 
 import { type AcademyProgress, completeLesson as completeLessonFn, EMPTY_PROGRESS, type Placement } from '@/engine/academy';
+import { fitsInStorage } from '@/engine/import-limits';
 import type { SavingsAccount } from '@/engine/savings';
 import { EMPTY_PROFILE, type Lang, type Profile } from '@/engine/types';
 import type { LessonId } from '@/i18n/academy';
@@ -103,8 +104,11 @@ type AppState = Persisted & {
   saveSymbolRecords: (symbol: string, records: SymbolRecords) => void;
   /** Remove a symbol's lots, sales and dividends. */
   removeSymbolRecords: (symbol: string) => void;
-  /** Add many records at once (broker CSV import). */
-  importRecords: (rec: { lots: Omit<Holding, 'id'>[]; sales: Omit<Sale, 'id'>[]; dividends: Omit<Dividend, 'id'>[] }) => void;
+  /**
+   * Add many records at once (broker CSV import). Returns false and saves nothing when the saved
+   * state would pass IMPORT_LIMITS.maxStoredBytes (engine/import-limits.ts).
+   */
+  importRecords: (rec: { lots: Omit<Holding, 'id'>[]; sales: Omit<Sale, 'id'>[]; dividends: Omit<Dividend, 'id'>[] }) => boolean;
   /** Add or replace a savings account (matched by id). */
   saveSavings: (a: SavingsAccount) => void;
   removeSavings: (id: string) => void;
@@ -266,14 +270,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [],
   );
   const importRecords = useCallback(
-    (rec: { lots: Omit<Holding, 'id'>[]; sales: Omit<Sale, 'id'>[]; dividends: Omit<Dividend, 'id'>[] }) =>
-      setState((p) => ({
-        ...p,
-        holdings: [...p.holdings, ...rec.lots.map((x) => ({ ...x, id: newId() }))],
-        sales: [...p.sales, ...rec.sales.map((x) => ({ ...x, id: newId() }))],
-        dividends: [...p.dividends, ...rec.dividends.map((x) => ({ ...x, id: newId() }))],
-      })),
-    [],
+    (rec: { lots: Omit<Holding, 'id'>[]; sales: Omit<Sale, 'id'>[]; dividends: Omit<Dividend, 'id'>[] }) => {
+      const next: Persisted = {
+        ...state,
+        holdings: [...state.holdings, ...rec.lots.map((x) => ({ ...x, id: newId() }))],
+        sales: [...state.sales, ...rec.sales.map((x) => ({ ...x, id: newId() }))],
+        dividends: [...state.dividends, ...rec.dividends.map((x) => ({ ...x, id: newId() }))],
+      };
+      // Measure the exact string the save effect writes; refuse before it can grow past what Android reads back.
+      if (!fitsInStorage(JSON.stringify(next))) return false;
+      setState(next);
+      return true;
+    },
+    [state],
   );
   const saveSavings = useCallback(
     (a: SavingsAccount) =>
