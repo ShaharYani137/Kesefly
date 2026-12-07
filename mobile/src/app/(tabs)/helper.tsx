@@ -38,6 +38,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { netHoldings } from '@/engine/positions';
 import { type Action, ask as assistantAsk, type Memory, type ThinkStep, thinkingSteps } from '@/engine/assistant';
 import { type AnswerSource, favorites, feedback, getBrain, loadBrain } from '@/engine/brain';
+import { linkedQuestion } from '@/engine/link-params';
 import { useAi } from '@/state/ai-store';
 import { fill, useApp } from '@/state/app-store';
 import { ClaudeChat } from '@/ui/claude-chat';
@@ -164,13 +165,21 @@ function OfflineHelper({ onClaude }: { onClaude?: () => void }) {
     Haptics.selectionAsync().catch(() => {});
   };
 
-  // Question handed over from Home ("Ask me about this").
+  // Question handed over by a route param: Home ("Ask me about this"), a stock page, or a
+  // `kesefly://helper?q=…` link from outside the app. The app cannot tell these apart, so the
+  // text is never sent by itself: it is cleaned, capped and put in the input, and the user reads
+  // it and taps Send (engine/link-params.ts).
   useEffect(() => {
-    if (q && q !== lastQ.current) {
-      lastQ.current = q;
-      ask(q);
-    }
-  }, [q, ask]);
+    const text = linkedQuestion(q);
+    if (!text || text === lastQ.current) return;
+    lastQ.current = text;
+    setDraft(text);
+    // Focus with the cursor after the text, ready to edit or send.
+    setTimeout(() => {
+      input.current?.focus();
+      input.current?.setSelection?.(text.length, text.length);
+    }, 0);
+  }, [q]);
 
   const send = () => {
     ask(draft);
