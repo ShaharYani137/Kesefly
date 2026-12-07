@@ -12,6 +12,9 @@
  *
  * Stores save only while `canSave(loadedAt)` is true: not during a swap, and not with data
  * loaded before the last swap (`generation()`). After a swap they reload (`onAccountSwitch`).
+ * Stores save after a short quiet time (state/save-scheduler.ts), so before a swap starts their
+ * pending changes are written to the live keys (`onBeforeSwitch`), while those keys still belong
+ * to the account that made the changes.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
@@ -35,6 +38,7 @@ const OWNER_KEY = 'kesefly/data-owner/v1';
 let paused = false;
 let gen = 0;
 const listeners = new Set<() => void>();
+const flushers = new Set<() => Promise<void>>();
 
 /** Bumps on every swap that changed the live data. */
 export const generation = () => gen;
@@ -46,6 +50,15 @@ export const canSave = (loadedAt: number) => !paused && loadedAt === gen;
 export function onAccountSwitch(fn: () => void): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
+}
+
+/**
+ * Called before a swap starts; the swap waits for the returned promise. Stores write their pending
+ * changes here. Returns an unsubscribe function.
+ */
+export function onBeforeSwitch(fn: () => Promise<void>): () => void {
+  flushers.add(fn);
+  return () => flushers.delete(fn);
 }
 
 async function accountId(email: string): Promise<string> {
@@ -98,6 +111,8 @@ async function hasParked(id: string): Promise<boolean> {
 }
 
 async function run(swap: () => Promise<boolean>) {
+  // Pending store writes go to the live keys of the account that is still live, before it is parked.
+  await Promise.all([...flushers].map((fn) => Promise.resolve().then(fn).catch(() => {})));
   paused = true;
   let changed = false;
   try {

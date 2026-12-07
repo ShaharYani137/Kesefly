@@ -7,13 +7,18 @@
  *   - edits made before a good load are replayed on top of the loaded data, then saved.
  *     DESIGN DECISION: if the app is closed while the load is still failing, those edits are lost
  *     rather than written over data that could not be read.
+ * Saving is debounced (state/save-scheduler.ts): a change is written after SAVE_QUIET_MS without
+ * further changes, and at once when the app goes to the background or inactive, when the store
+ * unmounts, and before an account switch (account-vault.ts `onBeforeSwitch`), so the previous
+ * account's last changes are kept under its own data. After the switch a write still pending for
+ * the previous account's state is dropped (it can no longer pass `canSave` anyway).
  */
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { canSave, generation, onAccountSwitch } from './account-vault';
+import { generation, onAccountSwitch, onBeforeSwitch } from './account-vault';
 import { editsFor, loadPersisted, replayEdits, type TaggedEdit } from './persisted';
+import { createSaveScheduler, flushWhenLeavingForeground } from './save-scheduler';
 
 type Edit<T> = (s: T) => T;
 
@@ -46,9 +51,15 @@ export function usePersisted<T extends object>(key: string, { initial, fresh, me
   const seq = useRef(0);
   /** Latest state, for building the loaded state outside a state updater. */
   const current = useRef(state);
-  useEffect(() => {
-    current.current = state;
-  }, [state]);
+  /**
+   * Generation the state in `current` was loaded in, or -1 if it is not a good load. Set together
+   * with `current` when a render commits, so a save never pairs a new `loadedAt` with state that
+   * is still the old (default or previous account's) data.
+   */
+  const currentLoadedAt = useRef(-1);
+  const [saver] = useState(() =>
+    createSaveScheduler(key, () => ({ value: current.current, loadedAt: currentLoadedAt.current })),
+  );
 
   const update = useCallback((fn: Edit<T>) => {
     pending.current?.push({ gen: screenGen.current, fn });
@@ -59,6 +70,8 @@ export function usePersisted<T extends object>(key: string, { initial, fresh, me
     (fromScratch: boolean) => {
       const at = generation();
       const mine = ++seq.current;
+      // The previous account's changes were written before the switch (onBeforeSwitch).
+      if (fromScratch) saver.cancel();
       // Edits from before an account switch belong to the previous account.
       if (fromScratch || !pending.current) pending.current = [];
       onLoadStart?.(fromScratch);
@@ -92,7 +105,7 @@ export function usePersisted<T extends object>(key: string, { initial, fresh, me
           if (mine === seq.current) fail();
         });
     },
-    [key, fresh, merge, onLoadStart],
+    [key, fresh, merge, onLoadStart, saver],
   );
 
   useEffect(() => {
@@ -110,8 +123,20 @@ export function usePersisted<T extends object>(key: string, { initial, fresh, me
   }, [loadFailed, load]);
 
   useEffect(() => {
-    if (hydrated && canSave(loadedAt.current)) AsyncStorage.setItem(key, JSON.stringify(state)).catch(() => {});
-  }, [key, state, hydrated]);
+    current.current = state;
+    currentLoadedAt.current = hydrated ? loadedAt.current : -1;
+    if (hydrated) saver.schedule();
+  }, [state, hydrated, saver]);
+
+  // Write pending changes before an account switch, when the app leaves the foreground, and on unmount.
+  useEffect(() => onBeforeSwitch(() => saver.flush()), [saver]);
+  useEffect(() => {
+    const stop = flushWhenLeavingForeground(saver);
+    return () => {
+      stop();
+      void saver.flush();
+    };
+  }, [saver]);
 
   return { state, update, hydrated, loadFailed };
 }
