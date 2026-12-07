@@ -806,3 +806,35 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - P-047 scope widened: the Lab hub's 30 s quote poll also runs hidden under the ticket screen.
 
 **Next:** P-216 and P-218 next cycle. Next audit: connectivity-engineer + ios-specialist.
+
+## 2026-12-07 evening
+
+**Still blocked locally:** there is no npm registry here, so full typecheck, lint and vitest run only in PR checks. No replies, merges or comments since this morning. 52 agent PRs are open; this cycle opened two.
+
+**Waiting for you**
+1. **P-182: anyone can push a fake "Kesefly update" onto Android phones** (public debug signing key). **Recommendation: yes, soon.**
+2. **P-159: "Forgot password" can hand someone your login.** **Recommendation: yes.** Check the Site URL in Supabase → Auth → URL Configuration, or hide "Forgot password".
+3. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** 50 checked fixes are stacked on it.
+4. **New, P-229: anyone can name themselves "Kesefly Support" or "Name ✅" in chat**, which looks like the real verified badge. Fix is a database rule on names (Supabase change). **Recommendation: yes**, together with P-001.
+5. **P-196: someone holding your unlocked phone can change your Kesefly PIN without the old one.** **Recommendation: yes**, with P-017 and P-152.
+6. **Still open, recommendations unchanged:** P-219 (yes, low priority, with P-089); P-191 + P-192, P-183 (yes); P-173; P-160 + P-161 + P-174 part 1; P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-216: a link can no longer send a question to the assistant by itself (it fills the box; you tap Send) or show a fake chat name; hidden right-to-left trick characters are removed. [#54](https://github.com/ShaharYani137/Kesefly/pull/54). qa-tester PASS, security-guardian PASS after one fix. Needs a quick phone check in EN/HE.
+- P-218: the app saves its data after a short pause instead of on every tap, and at once when you leave the app or switch account. [#55](https://github.com/ShaharYani137/Kesefly/pull/55) (merge #25 first). First review failed (a rare sign-out race could leave one account's data for the next); fixed, then qa-tester PASS and security-guardian PASS.
+- From before: #5–#53.
+
+**Security**
+- P-229 (medium, needs-human): above. Existed before; found in the P-216 review.
+- P-230 (low, approved): a crafted chat link id is not checked before it goes into a server query. Server rules still limit what comes back.
+
+**Approved since last update**
+- P-220: a quick double tap on Send in the AI chat runs two paid requests.
+- P-221: the widget asks Yahoo for fresh prices on every app switch, which can trigger rate limits.
+- P-222: a valid AI key shows "not valid" during a provider outage, and is tried at a second company.
+- P-223: alerts look "on" when the phone blocks background refresh; show a short note.
+- P-224, P-225, P-226: VoiceOver fixes for chat messages, Lab charts and the +/− steppers.
+- P-227: sign-up fields can hide under the keyboard on small iPhones (layout only).
+- P-228: the iPhone widget build may install without its App Group; check and sign it in the build.
+
+**Next:** P-220 and P-222 next cycle. Next audit: security-guardian + android-specialist.

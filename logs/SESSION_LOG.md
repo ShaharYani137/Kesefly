@@ -553,3 +553,10 @@ One section per working session. Newest at bottom.
 - **Work done:** no human activity since last cycle. Audits gave P-218 (approved) and P-219 (needs-human) plus a P-047 scope note. Implemented P-211 (PR #52, stacked on #29) and P-205 (PR #53); qa-tester and security-guardian PASS on both.
 - **Decisions:** P-211 fixed by marking only posted chats (no new strings). P-205 refuses over-limit imports rather than cutting them. P-218 approved after P-107 (#25).
 - **Next steps:** P-216 and P-218; audit connectivity-engineer + ios-specialist. Humans: merge #5 first, answer the gate items.
+
+## Session 39 — 2026-12-07 (branch `agents/boss-log`, scheduled Boss evening cycle)
+
+- **Goal:** one Boss cycle: check changes, audit (connectivity-engineer + ios-specialist), decide, implement P-216 and P-218, log.
+- **Work done:** no human activity since morning. Audits gave P-220..P-228; reviews added P-229 and P-230. Implemented P-216 (PR #54) and P-218 (PR #55, stacked on #25). P-218 failed first review on a sign-out race and passed after the fix; P-216 passed with one low fix.
+- **Decisions:** approved P-220..P-228 and P-230; P-229 needs-human (Supabase schema). P-216 also makes in-app "Ask about" prefill, since links and in-app calls look the same. P-227 approved as layout only.
+- **Next steps:** confirm PR checks on #54 and #55; next cycle P-220 and P-222; next audit security-guardian + android-specialist. Humans: merge #5 first, answer the gate items.
