@@ -40,6 +40,22 @@ describe('linkedQuestion', () => {
     expect(linkedQuestion('a\u200eb')).toBe('a\u200eb');
   });
 
+  it('removes hidden bidi and zero-width characters', () => {
+    expect(linkedQuestion('a\u061cb')).toBe('ab');
+    expect(linkedQuestion('a\u200bb')).toBe('ab');
+    for (const c of ['\u202a', '\u202b', '\u202c', '\u202d', '\u202e']) expect(linkedQuestion(`pay${c}evil`)).toBe('payevil');
+    for (const c of ['\u2060', '\u2061', '\u2062', '\u2063', '\u2064']) expect(linkedQuestion(`a${c}b`)).toBe('ab');
+    for (const c of ['\u2066', '\u2067', '\u2068', '\u2069']) expect(linkedQuestion(`a${c}b`)).toBe('ab');
+    // A question made only of hidden characters is nothing.
+    expect(linkedQuestion('\u202e\u2066\u200b')).toBe('');
+  });
+
+  it('keeps ZWNJ and ZWJ (joined emoji)', () => {
+    expect(linkedQuestion('a\u200cb')).toBe('a\u200cb');
+    const family = '\u{1F468}\u200d\u{1F469}\u200d\u{1F467}';
+    expect(linkedQuestion(family)).toBe(family);
+  });
+
   it('turns tabs, NBSP and other Unicode spaces into one space', () => {
     expect(linkedQuestion('a\t\tb\u00a0c\ufeffd\u3000e')).toBe('a b c d e');
     expect(linkedQuestion('a\u0085b\u009fc')).toBe('a b c');

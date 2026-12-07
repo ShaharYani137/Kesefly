@@ -221,7 +221,8 @@ export default function ChatRoomScreen() {
       <View ref={kbRef} style={{ flex: 1, paddingBottom: kbInset }}>
         <Row style={{ paddingHorizontal: 4, paddingVertical: 6, gap: 8, borderBottomWidth: 0.5, borderColor: colors.separator }}>
           <BackButton onPress={() => router.back()} />
-          <ChatAvatar name={me ? title : ''} group={isGroup} size={36} />
+          {/* Letter only for a real peer name; '?' while loading or when the peer is unknown. */}
+          <ChatAvatar name={room.peerUsername ? title : ''} group={isGroup} size={36} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Row style={{ gap: 4 }}>
               <Txt variant="headline" numberOfLines={1} accessibilityRole="header" style={{ flexShrink: 1 }}>
