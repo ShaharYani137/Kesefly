@@ -34,6 +34,27 @@ describe('linkedQuestion', () => {
     expect(Array.from(out)).toHaveLength(MAX_LINKED_QUESTION);
     expect(out).toBe('😀'.repeat(MAX_LINKED_QUESTION));
   });
+
+  it('keeps Hebrew marks that RTL text needs (RLM, LRM)', () => {
+    expect(linkedQuestion('מה עם \u200fAAPL\u200f?')).toBe('מה עם \u200fAAPL\u200f?');
+    expect(linkedQuestion('a\u200eb')).toBe('a\u200eb');
+  });
+
+  it('turns tabs, NBSP and other Unicode spaces into one space', () => {
+    expect(linkedQuestion('a\t\tb\u00a0c\ufeffd\u3000e')).toBe('a b c d e');
+    expect(linkedQuestion('a\u0085b\u009fc')).toBe('a b c');
+  });
+
+  it('counts the cap in characters for Hebrew and trims a space left at the cut', () => {
+    const he = 'א'.repeat(MAX_LINKED_QUESTION - 1) + ' ' + 'ב'.repeat(20);
+    const out = linkedQuestion(he);
+    expect(out).toBe('א'.repeat(MAX_LINKED_QUESTION - 1));
+  });
+
+  it('ignores an empty repeated param', () => {
+    expect(linkedQuestion([])).toBe('');
+    expect(linkedQuestion([' \n ', 'second'])).toBe('');
+  });
 });
 
 describe('roomTitle', () => {
@@ -66,5 +87,20 @@ describe('roomTitle', () => {
   it('shows the neutral label when the server gives no name', () => {
     expect(roomTitle(null, [], 'me', fallback)).toEqual({ title: 'Chat', peerUsername: null });
     expect(roomTitle({ is_group: false, title: null }, [member('me', 'myself')], 'me', fallback).title).toBe('Chat');
+  });
+
+  it('shows the neutral label when the other member has no readable profile', () => {
+    const mem: Member[] = [member('me', 'myself'), { user_id: 'u2', role: 'member', profile: null }];
+    expect(roomTitle({ is_group: false, title: null }, mem, 'me', fallback)).toEqual({ title: 'Chat', peerUsername: null });
+  });
+
+  it('never reports a peer for the verified badge in a group', () => {
+    const mem = [member('me', 'myself'), member('u2', 'kesefly', 'Kesefly')];
+    expect(roomTitle({ is_group: true, title: ' Savers ' }, mem, 'me', fallback)).toEqual({ title: 'Savers', peerUsername: null });
+  });
+
+  it('names a 1:1 chat from members even when the conversation row is not readable', () => {
+    const mem = [member('me', 'myself'), member('u2', 'dana', 'Dana')];
+    expect(roomTitle(null, mem, 'me', fallback)).toEqual({ title: 'Dana', peerUsername: 'dana' });
   });
 });
