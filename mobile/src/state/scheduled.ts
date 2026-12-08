@@ -11,6 +11,9 @@ import * as Notifications from 'expo-notifications';
 
 export type ScheduledKind = 'tips' | 'lab-time' | 'lab-price';
 
+/** Every kind above. Keep in step with `ScheduledKind`. */
+export const SCHEDULED_KINDS: readonly ScheduledKind[] = ['tips', 'lab-time', 'lab-price'];
+
 /** Notification `data` with the owner kind added. */
 export function tagged(kind: ScheduledKind, data: Record<string, unknown> = {}): Record<string, unknown> {
   return { ...data, kind };
@@ -32,4 +35,15 @@ export async function cancelScheduled(kind: ScheduledKind, keep?: (n: Notificati
   const list = (await scheduledOf(kind)).filter((n) => !keep || !keep(n));
   await Promise.all(list.map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
   return list.length;
+}
+
+/**
+ * Cancels the scheduled notifications of every kind (weekly tips, Lab time and price alerts).
+ * Used by "Delete all data": scheduled tips carry amounts from the plan and Lab alerts carry
+ * symbols, so none may fire after the data is gone. Returns how many were cancelled.
+ */
+export async function cancelAllScheduled(): Promise<number> {
+  let total = 0;
+  for (const kind of SCHEDULED_KINDS) total += await cancelScheduled(kind);
+  return total;
 }

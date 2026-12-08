@@ -17,7 +17,7 @@ import { checkEvents, disableEventAlerts, enableEventAlerts, ensureEventsChannel
 import { AiProvider } from '@/state/ai-store';
 import { LabMonitor } from '@/state/lab-monitor';
 import { LabProvider, useLab } from '@/state/lab-store';
-import { ensureChannel, scheduleWeeklyTips } from '@/state/notifications';
+import { cancelTips, ensureChannel, scheduleWeeklyTips } from '@/state/notifications';
 import { AnimatedSplash } from '@/ui/animated-splash';
 import { AppTour } from '@/ui/app-tour';
 import { AuthScreen, LockScreen, PinSetup } from '@/ui/auth-screens';
@@ -75,8 +75,11 @@ function NotificationSync() {
   const sounds = prefs.sounds;
   // Language change: weekly tips are rebuilt in the new language (they are scheduled ahead),
   // and both Android channels are renamed so system settings show the app language.
+  // Tips off (the switch, "Delete all data", or an account without them): none stay scheduled.
   useEffect(() => {
-    if (hydrated && notify) scheduleWeeklyTips(profile, s, lang, tipSound).catch(() => {});
+    if (!hydrated) return;
+    if (notify) scheduleWeeklyTips(profile, s, lang, tipSound).catch(() => {});
+    else cancelTips().catch(() => {});
   }, [notify, profile, s, lang, hydrated, tipSound]);
   useEffect(() => {
     if (!hydrated) return;

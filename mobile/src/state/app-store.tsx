@@ -14,6 +14,7 @@ import type { SavingsAccount } from '@/engine/savings';
 import { EMPTY_PROFILE, type Lang, type Profile } from '@/engine/types';
 import type { LessonId } from '@/i18n/academy';
 
+import { cancelAllScheduled } from './scheduled';
 import { DEFAULT_SOUNDS, type NotifType, type SoundId } from './sounds';
 import { STRINGS, type Strings } from '@/i18n/strings';
 
@@ -196,24 +197,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (patch: Partial<Profile>) => setState((p) => ({ ...p, profile: { ...p.profile, ...patch } })),
     [],
   );
-  const reset = useCallback(
-    () =>
-      setState((p) => ({
-        lang: p.lang,
-        profile: EMPTY_PROFILE,
-        onboarded: false,
-        watchlist: DEFAULT_WATCHLIST,
-        holdings: [],
-        sales: [],
-        dividends: [],
-        savings: [],
-        notify: false,
-        eventAlerts: false,
-        academy: EMPTY_PROGRESS,
-        prefs: p.prefs,
-      })),
-    [],
-  );
+  const reset = useCallback(() => {
+    // Scheduled tips and Lab alerts were built from the data being deleted: cancel them too.
+    cancelAllScheduled().catch(() => {});
+    setState((p) => ({
+      lang: p.lang,
+      profile: EMPTY_PROFILE,
+      onboarded: false,
+      watchlist: DEFAULT_WATCHLIST,
+      holdings: [],
+      sales: [],
+      dividends: [],
+      savings: [],
+      notify: false,
+      eventAlerts: false,
+      academy: EMPTY_PROGRESS,
+      prefs: p.prefs,
+    }));
+  }, []);
   const addSymbol = useCallback(
     (symbol: string) =>
       setState((p) => {
