@@ -90,7 +90,7 @@ export async function sendTestTip(profile: Profile, s: Strings, lang: Lang, soun
   await ensureChannel(s, sound);
   const t = tips(profile, s, lang)[0];
   await Notifications.scheduleNotificationAsync({
-    content: { title: bidi(t.title, lang === 'he'), body: bidi(t.body, lang === 'he'), sound: contentSound(sound) },
+    content: { title: bidi(t.title, lang === 'he'), body: bidi(t.body, lang === 'he'), sound: contentSound(sound), data: tagged('preview') },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 3, channelId: channelId('tips', sound) },
   });
 }
