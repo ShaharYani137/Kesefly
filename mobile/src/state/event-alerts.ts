@@ -25,6 +25,7 @@ import { STRINGS } from '@/i18n/strings';
 import { bidi, ltr } from '@/ui/bidi';
 
 import { DEFAULT_PREFS, type Prefs, STORAGE_KEY } from './app-store';
+import { tagged } from './scheduled';
 import { channelId, contentSound, DEFAULT_SOUNDS, ensureSoundChannel, type NotifType, type SoundId } from './sounds';
 
 export const EVENTS_TASK = 'kesefly-event-check';
@@ -59,7 +60,7 @@ export async function previewSound(type: NotifType, sound: SoundId, lang: Lang) 
   const name = bidi(`${s.settings3.soundTypes[type]} · ${s.settings3.soundNames[sound]}`, he);
   await ensureSoundChannel(type, sound, name);
   await Notifications.scheduleNotificationAsync({
-    content: { title: bidi(s.settings3.previewTitle, he), body: name, sound: contentSound(sound) },
+    content: { title: bidi(s.settings3.previewTitle, he), body: name, sound: contentSound(sound), data: tagged('preview') },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 1, channelId: channelId(type, sound) },
   });
 }
@@ -188,7 +189,7 @@ export async function sendTestEventAlert(lang: Lang, symbols: string[], sounds: 
   const [top] = (await getEvents({ symbols, lang })).sort((a, b) => rank(b) - rank(a));
   const content = top ? eventContent(top, lang) : { title: bidi(s.events.title, lang === 'he'), body: bidi(s.events.empty, lang === 'he') };
   await Notifications.scheduleNotificationAsync({
-    content: { ...content, data: { url: '/events' }, sound: contentSound(sounds.events) },
+    content: { ...content, data: tagged('preview', { url: '/events' }), sound: contentSound(sounds.events) },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 2, channelId: channelId('events', sounds.events) },
   });
 }

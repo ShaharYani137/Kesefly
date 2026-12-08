@@ -23,19 +23,27 @@ describe('scheduled notifications', () => {
     add('flat', { kind: 'lab-time', url: '/lab' });
     add('stop', { kind: 'lab-price', url: '/lab/setup/AAPL' });
     add('other', { kind: 'something-else' });
+    add('sample', { kind: 'preview' }); // sound preview / test tip from Settings
+  });
+
+  it('keeps preview samples when tips are cancelled', async () => {
+    const { cancelScheduled } = await import('@/state/scheduled');
+    expect(await cancelScheduled('tips')).toBe(2);
+    expect(scheduled.has('sample')).toBe(true);
+    expect(scheduled.has('tip-1') || scheduled.has('tip-old')).toBe(false);
   });
 
   it('cancels only the given kind', async () => {
     const { cancelScheduled } = await import('@/state/scheduled');
     expect(await cancelScheduled('lab-time')).toBe(2);
-    expect([...scheduled.keys()].sort()).toEqual(['other', 'stop', 'tip-1', 'tip-old']);
+    expect([...scheduled.keys()].sort()).toEqual(['other', 'sample', 'stop', 'tip-1', 'tip-old']);
   });
 
   it('cancels tips, Lab time and Lab price alerts on "Delete all data"', async () => {
     const { cancelAllScheduled } = await import('@/state/scheduled');
     expect(await cancelAllScheduled()).toBe(5);
-    // Only notifications that no known kind owns are left.
-    expect([...scheduled.keys()]).toEqual(['other']);
+    // Left: a kind nobody owns, and the user's own preview sample (fires within seconds).
+    expect([...scheduled.keys()].sort()).toEqual(['other', 'sample']);
   });
 
   it('does nothing when none are scheduled', async () => {

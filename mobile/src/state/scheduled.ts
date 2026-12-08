@@ -9,9 +9,16 @@
  */
 import * as Notifications from 'expo-notifications';
 
-export type ScheduledKind = 'tips' | 'lab-time' | 'lab-price';
+/**
+ * 'preview' marks the short-delay samples from Settings (sound preview, test tip, test event
+ * alert), so cancelling tips never swallows a sample before it fires.
+ */
+export type ScheduledKind = 'tips' | 'lab-time' | 'lab-price' | 'preview';
 
-/** Every kind above. Keep in step with `ScheduledKind`. */
+/**
+ * The kinds "Delete all data" cancels. 'preview' is left out: samples fire within a few
+ * seconds of the user's own tap.
+ */
 export const SCHEDULED_KINDS: readonly ScheduledKind[] = ['tips', 'lab-time', 'lab-price'];
 
 /** Notification `data` with the owner kind added. */
@@ -38,9 +45,10 @@ export async function cancelScheduled(kind: ScheduledKind, keep?: (n: Notificati
 }
 
 /**
- * Cancels the scheduled notifications of every kind (weekly tips, Lab time and price alerts).
- * Used by "Delete all data": scheduled tips carry amounts from the plan and Lab alerts carry
- * symbols, so none may fire after the data is gone. Returns how many were cancelled.
+ * Cancels the scheduled weekly tips and Lab time and price alerts (SCHEDULED_KINDS).
+ * Used by "Delete all data", because scheduled tips carry amounts from the plan. Lab data is
+ * not wiped by that reset (see P-236), so the Lab may schedule its time alerts again on the
+ * next start. Returns how many were cancelled.
  */
 export async function cancelAllScheduled(): Promise<number> {
   let total = 0;
