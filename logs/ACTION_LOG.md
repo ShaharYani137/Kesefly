@@ -513,3 +513,9 @@ Append-only. One row per action Claude performs in this project. Newest at botto
 | 2026-12-07 20:30 | Pushed both branches; opened PR #54 (P-216) and #55 (P-218, stacked on #25) | PR #54, #55 | Done |
 | 2026-12-07 20:35 | Recorded P-220..P-228, P-230 (approved) and P-229 (needs-human); P-216, P-218 done; evening Boss update; Session 39 entry | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |
 | 2026-12-07 20:50 | PR #55 lint failed (react-hooks/refs in use-persisted.ts); fixed by performance-engineer (2270042); PR #54 and #55 checks green | PR #54, #55 | Done |
+| 2026-12-08 08:45 | Boss morning cycle start (Session 40): no human replies, merges or comments since last update; main unchanged (a69a977) | GitHub, `origin/*` | Done |
+| 2026-12-08 08:50 | Briefed AUDIT security-guardian + android-specialist; IMPLEMENT P-220 and P-222 (connectivity-engineer) | — | Done |
+| 2026-12-08 09:05 | P-222 overlapped PR #33 (P-142); decision: stack on #33, keep its Anthropic busy rule, new `keyUnchecked` for other companies | `agents/2026-12-08-ai-key-busy` | Done |
+| 2026-12-08 09:15 | Reviews: P-220 qa-tester PASS; P-222 qa-tester PASS, security-guardian PASS | — | Done |
+| 2026-12-08 09:20 | Pushed both branches; opened PR #56 (P-220) and #57 (P-222, stacked on #33) | PR #56, #57 | Done |
+| 2026-12-08 09:25 | Recorded P-231..P-235 (approved), P-236 (needs-human); P-220, P-222 done; morning Boss update; Session 40 entry | `logs/PROPOSALS.md`, `logs/BOSS_UPDATES.md`, `logs/ACTION_LOG.md`, `logs/SESSION_LOG.md` | Done |

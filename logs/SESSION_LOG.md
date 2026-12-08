@@ -560,3 +560,10 @@ One section per working session. Newest at bottom.
 - **Work done:** no human activity since morning. Audits gave P-220..P-228; reviews added P-229 and P-230. Implemented P-216 (PR #54) and P-218 (PR #55, stacked on #25). P-218 failed first review on a sign-out race and passed after the fix; P-216 passed with one low fix.
 - **Decisions:** approved P-220..P-228 and P-230; P-229 needs-human (Supabase schema). P-216 also makes in-app "Ask about" prefill, since links and in-app calls look the same. P-227 approved as layout only.
 - **Next steps:** confirm PR checks on #54 and #55; next cycle P-220 and P-222; next audit security-guardian + android-specialist. Humans: merge #5 first, answer the gate items.
+
+## Session 40 — 2026-12-08 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** one Boss cycle: check changes, audit (security-guardian + android-specialist), decide, implement P-220 and P-222, log.
+- **Work done:** no human activity since last evening. Audits gave P-231..P-236. Implemented P-220 (PR #56) and P-222 (PR #57, stacked on #33); qa-tester PASS on both, security-guardian PASS on P-222.
+- **Decisions:** P-222 stacked on #33 and keeps its Anthropic "busy = key accepted" rule; other companies get a separate "not checked" message. Approved P-231..P-235; P-236 needs-human (wider data wipe).
+- **Next steps:** confirm PR checks on #56 and #57; next cycle P-235 and P-230; next audit connectivity-engineer + product-ux. Humans: merge #5 first, answer the gate items.
