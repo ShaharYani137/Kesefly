@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { type ChatMsg, PROVIDERS, ProviderError, streamChat } from '@/engine/ai-providers';
 import { type AiModel, type BetaMessageParam, errorKind, runTurn, systemPrompt, visibleText } from '@/engine/claude';
+import { oneAtATime } from '@/engine/one-at-a-time';
 import { netHoldings } from '@/engine/positions';
 import { journal, journalStats } from '@/lab/paper';
 import { fill, useApp } from '@/state/app-store';
@@ -82,6 +83,10 @@ export function ClaudeChat({ onOffline }: { onOffline: () => void }) {
   const reading = useRef(false);
   /** Finger on the list: never move it then. */
   const dragging = useRef(false);
+  // `busy` changes only on the next render, and the key is read (await) before it is set, so a
+  // quick double tap could start two paid turns. This ref is taken synchronously on the first tap
+  // and released when the send ends, however it ends (P-220).
+  const sending = useRef(false);
   const follow = (animated: boolean) => {
     if (!reading.current && !dragging.current) list.current?.scrollToEnd({ animated });
   };
@@ -140,7 +145,7 @@ export function ClaudeChat({ onOffline }: { onOffline: () => void }) {
       .join('\n');
   };
 
-  const send = async () => {
+  const sendNow = async () => {
     const text = draft.trim();
     if (!text || busy) return;
     const key = await ai.readKey();
@@ -230,6 +235,8 @@ export function ClaudeChat({ onOffline }: { onOffline: () => void }) {
       setTimeout(() => follow(true), 100);
     }
   };
+  /** Send button: a second tap while a send is under way does nothing (see `sending`). */
+  const send = () => oneAtATime(sending, sendNow);
 
   const newChat = () => {
     if (busy) return;
