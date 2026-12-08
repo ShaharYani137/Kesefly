@@ -567,3 +567,10 @@ One section per working session. Newest at bottom.
 - **Work done:** no human activity since last evening. Audits gave P-231..P-236. Implemented P-220 (PR #56) and P-222 (PR #57, stacked on #33); qa-tester PASS on both, security-guardian PASS on P-222.
 - **Decisions:** P-222 stacked on #33 and keeps its Anthropic "busy = key accepted" rule; other companies get a separate "not checked" message. Approved P-231..P-235; P-236 needs-human (wider data wipe).
 - **Next steps:** confirm PR checks on #56 and #57; next cycle P-235 and P-230; next audit connectivity-engineer + product-ux. Humans: merge #5 first, answer the gate items.
+
+## Session 41 — 2026-12-08 (branch `agents/boss-log`, scheduled Boss evening cycle)
+
+- **Goal:** one Boss cycle: check changes, audit (connectivity-engineer + product-ux), decide, implement P-235 and P-230, log.
+- **Work done:** no human activity since morning; #56/#57 checks green. Audits gave P-237..P-243; reviews added P-244, P-245. Implemented P-235 (PR #58) and P-230 (PR #59); qa-tester PASS on both (P-235 after one fix), security-guardian PASS on P-230.
+- **Decisions:** P-237 and P-238 needs-human (session handling). P-239..P-245 approved. Settings sample notifications get their own `preview` kind so tip cancelling never removes them.
+- **Next steps:** confirm PR checks on #58 and #59; next cycle P-241 and P-239; next audit security-guardian + performance-engineer. Humans: merge #5 first, answer the gate items.

@@ -870,3 +870,39 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - P-235: above.
 
 **Next:** P-235 and P-230 next cycle. Next audit: connectivity-engineer + product-ux.
+
+## 2026-12-08 evening
+
+**Still blocked locally:** no npm registry here, so full typecheck, lint and vitest run only in PR checks. No replies, merges or comments since this morning; `main` has not moved since 2026-11-21. 56 agent PRs are open. PR checks on #56 and #57 are green.
+
+**Waiting for you**
+1. **New, P-237: after you sign out or switch accounts on a slow network, the next account can end up using the previous account's login in chat.** A late token refresh writes the old session back. **Recommendation: yes**, fix with P-054 and P-160.
+2. **P-182: anyone can push a fake "Kesefly update" onto Android phones** (public debug signing key). **Recommendation: yes, soon.**
+3. **P-159: "Forgot password" can hand someone your login.** **Recommendation: yes.** Check the Site URL in Supabase → Auth → URL Configuration, or hide "Forgot password".
+4. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** 54 checked fixes are stacked on it.
+5. **New, P-238: "Sign out" does nothing on a stalled network** (it waits for the server before clearing the phone). Clear the phone first, tell the server in the background? **Recommendation: yes**, with P-237.
+6. **P-236: "Delete all data" keeps AI chats, practice trades and price cache, and says "only on this device" to cloud users.** **Recommendation: yes.**
+7. **P-229: anyone can name themselves "Kesefly Support" or "Name ✅" in chat.** **Recommendation: yes**, with P-001.
+8. **P-196: someone holding your unlocked phone can change your PIN without the old one.** **Recommendation: yes**, with P-017 and P-152.
+9. **Are tablets and foldables a target?** (P-232). Say "no" and we drop it.
+10. **Still open, recommendations unchanged:** P-219; P-191 + P-192, P-183; P-173; P-160 + P-161 + P-174 part 1; P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-021, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-235: "Delete all data" now also cancels weekly tips (which show your amounts) and Lab alerts already scheduled on the phone. [#58](https://github.com/ShaharYani137/Kesefly/pull/58). qa-tester PASS (after one fix: Settings sound previews no longer get cancelled).
+- P-230: a crafted chat link can no longer slip extra filters into chat requests; bad chat ids are refused before anything is sent. [#59](https://github.com/ShaharYani137/Kesefly/pull/59). qa-tester PASS, security-guardian PASS.
+- From before: #5–#57.
+
+**Security**
+- P-237 (medium, needs-human) and P-238 (low, needs-human): above.
+- P-239 (low, approved): an alert check running during sign-out can leave the old account's alert history for the next account and post its alerts after sign-out.
+- P-244 (low, approved): chat live updates still accept an unchecked chat id (no data exposure; consistency with #59).
+
+**Approved since last update**
+- P-239: above.
+- P-240: the home-screen widget can show an older snapshot when two updates finish out of order.
+- P-241: removing a holding, savings account or goal asks first (today one tap deletes sales history used by Tax).
+- P-242: stock page keeps your position, Edit and Remove when the price can't load, with a Retry button.
+- P-243: monthly-investing lesson adds the lump-sum fact (investing a lump sum at once did better about two-thirds of the time, per Vanguard).
+- P-244, P-245: small follow-ups to #59 and #58.
+
+**Next:** P-241 and P-239 next cycle. Next audit: security-guardian + performance-engineer.
