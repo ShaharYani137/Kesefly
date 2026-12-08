@@ -70,4 +70,31 @@ describe('chat api', () => {
     expect(JSON.parse(String(calls[0].init.body))).toEqual({ conversation_id: 'c1', body: 'hi' });
     await expect(api.sendMessage('c1', '   ')).rejects.toMatchObject({ code: 'invalid' });
   });
+
+  it('accepts a UUID conversation id and encodes it in the query (P-230)', async () => {
+    const api = await import('@/chat/api');
+    const conv = '3F2504E0-4F89-11D3-9A0C-0305E82C3301'; // upper case is valid too
+    reply(200, []);
+    await api.getConversation(conv);
+    await api.listMembers(conv);
+    await api.listMessages(conv, { after: 5 });
+    const q = encodeURIComponent(conv);
+    expect(calls.map((c) => c.url)).toEqual([
+      `https://example.supabase.co/rest/v1/conversations?id=eq.${q}&select=is_group,title`,
+      `https://example.supabase.co/rest/v1/conversation_members?conversation_id=eq.${q}&select=user_id,role`,
+      `https://example.supabase.co/rest/v1/messages?conversation_id=eq.${q}&id=gt.5&select=id,conversation_id,sender_id,body,created_at&order=id.desc&limit=50`,
+    ]);
+  });
+
+  it('rejects a crafted conversation id without any request (P-230)', async () => {
+    const api = await import('@/chat/api');
+    reply(200, []);
+    for (const bad of ['abc&user_id=eq.x', 'abc%26user_id=eq.x', '', '3f2504e0-4f89-11d3-9a0c-0305e82c3301&x=1']) {
+      await expect(api.getConversation(bad)).rejects.toMatchObject({ code: 'invalid' });
+      await expect(api.listMembers(bad)).rejects.toMatchObject({ code: 'invalid' });
+      await expect(api.listMessages(bad)).rejects.toMatchObject({ code: 'invalid' });
+    }
+    expect(calls).toHaveLength(0);
+    expect(fetch).not.toHaveBeenCalled();
+  });
 });
