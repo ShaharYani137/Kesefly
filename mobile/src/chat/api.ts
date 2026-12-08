@@ -90,6 +90,18 @@ async function request<T>(path: string, init: { method?: string; body?: unknown;
 const rpc = <T>(name: string, args: Record<string, unknown> = {}) => request<T>(`rpc/${name}`, { method: 'POST', body: args });
 const enc = encodeURIComponent;
 
+/** Canonical UUID (8-4-4-4-12 hex, any case). Conversation ids come from the route, so a deep link controls them. */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Checks a conversation id before it goes into a query string, and encodes it.
+ * A malformed id fails with 'invalid', the same error the server gives for a non-UUID id (400).
+ */
+function convParam(conv: string): string {
+  if (typeof conv !== 'string' || !UUID_RE.test(conv)) throw new ChatError('invalid');
+  return enc(conv);
+}
+
 /* ---------- Profile ---------- */
 
 export async function getMyProfile(): Promise<Profile | null> {
@@ -135,12 +147,14 @@ export const leaveConversation = (conv: string) => rpc<void>('leave_conversation
 export const markRead = (conv: string) => rpc<void>('mark_read', { conv });
 
 export async function getConversation(conv: string): Promise<{ is_group: boolean; title: string | null } | null> {
-  const rows = await request<{ is_group: boolean; title: string | null }[]>(`conversations?id=eq.${conv}&select=is_group,title`);
+  const id = convParam(conv);
+  const rows = await request<{ is_group: boolean; title: string | null }[]>(`conversations?id=eq.${id}&select=is_group,title`);
   return rows[0] ?? null;
 }
 
 export async function listMembers(conv: string): Promise<Member[]> {
-  const rows = await request<{ user_id: string; role: Member['role'] }[]>(`conversation_members?conversation_id=eq.${conv}&select=user_id,role`);
+  const id = convParam(conv);
+  const rows = await request<{ user_id: string; role: Member['role'] }[]>(`conversation_members?conversation_id=eq.${id}&select=user_id,role`);
   if (!rows.length) return [];
   const ids = rows.map((r) => r.user_id).join(',');
   const profiles = await request<Profile[]>(`profiles?id=in.(${ids})&select=id,username,display_name`);
@@ -153,9 +167,10 @@ export async function listMembers(conv: string): Promise<Member[]> {
 const PAGE = 50;
 
 /** Newest first. `before`: load older than this message id. `after`: only newer (catch-up). */
-export function listMessages(conv: string, opts: { before?: number; after?: number } = {}): Promise<Message[]> {
+export async function listMessages(conv: string, opts: { before?: number; after?: number } = {}): Promise<Message[]> {
+  const id = convParam(conv);
   const range = opts.before ? `&id=lt.${opts.before}` : opts.after ? `&id=gt.${opts.after}` : '';
-  return request<Message[]>(`messages?conversation_id=eq.${conv}${range}&select=id,conversation_id,sender_id,body,created_at&order=id.desc&limit=${PAGE}`);
+  return request<Message[]>(`messages?conversation_id=eq.${id}${range}&select=id,conversation_id,sender_id,body,created_at&order=id.desc&limit=${PAGE}`);
 }
 
 export async function sendMessage(conv: string, body: string): Promise<Message> {
