@@ -9,7 +9,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, Switch, TextInput, View } from 'react-native';
 
-import { guessProviders, listModels, PROVIDERS, type ProviderId } from '@/engine/ai-providers';
+import { findProvider, guessProviders, listModels, PROVIDERS, type ProviderId } from '@/engine/ai-providers';
 import { AI_MODELS, type AiEffort, type AiModel, checkKey } from '@/engine/claude';
 import { fill, useApp } from '@/state/app-store';
 import { useAi } from '@/state/ai-store';
@@ -63,7 +63,7 @@ export default function AiSettings() {
   const [key, setKey] = useState('');
   const [pick, setPick] = useState<ProviderId | 'auto'>('auto');
   const [url, setUrl] = useState(ai.customUrl);
-  const [check, setCheck] = useState<'idle' | 'checking' | 'ok' | 'busy' | 'bad' | 'network'>('idle');
+  const [check, setCheck] = useState<'idle' | 'checking' | 'ok' | 'busy' | 'bad' | 'unchecked' | 'network'>('idle');
   const [memory, setMemory] = useState<string | null>(null);
   const [typedModel, setTypedModel] = useState('');
   const other = t.other;
@@ -82,37 +82,32 @@ export default function AiSettings() {
     if (!k) return;
     setCheck('checking');
     const candidates: ProviderId[] = pick === 'auto' ? guessProviders(k) : [pick];
-    let last: 'bad' | 'network' = 'bad';
-    for (const id of candidates) {
+    // Claude 429 / 529 ('busy'): the key was accepted, the service is overloaded right now. Save it.
+    // An object, not a `let`: TypeScript does not see writes made inside the callback.
+    const claude = { busy: false };
+    // Stops at the first busy (unchecked) or unreachable company, so the key is not sent on to another one.
+    const found = await findProvider(candidates, async (id) => {
       if (id === 'anthropic') {
         const r = await checkKey(k);
-        // 'busy' (429 / 529): the key was accepted, the service is overloaded right now. Save it.
-        if (r === 'ok' || r === 'busy') {
-          await ai.saveKey(k);
-          ai.setPrefs({ provider: 'anthropic', models: [], model: AI_MODELS.includes(ai.model as AiModel) ? ai.model : 'claude-opus-5-5' });
-          setCheck(r);
-          setKey('');
-          return;
-        }
-        last = r;
-        continue;
+        claude.busy = r === 'busy';
+        return r === 'ok' || r === 'busy' ? { status: 'ok', models: [] } : { status: r };
       }
       const base = id === 'custom' ? url.trim() : PROVIDERS[id].baseUrl;
-      if (!/^https:\/\//.test(base)) {
-        last = 'network';
-        continue;
-      }
-      const r = await listModels(base, k, PROVIDERS[id].prefer);
-      if (r.status === 'ok') {
-        await ai.saveKey(k);
-        ai.setPrefs({ provider: id, customUrl: id === 'custom' ? base : ai.customUrl, models: r.models, model: r.models[0] ?? '' });
-        setCheck('ok');
-        setKey('');
-        return;
-      }
-      last = r.status;
+      if (!/^https:\/\//.test(base)) return { status: 'network' };
+      return listModels(base, k, PROVIDERS[id].prefer);
+    });
+    if (found.status !== 'ok') {
+      setCheck(found.status);
+      return;
     }
-    setCheck(last);
+    await ai.saveKey(k);
+    if (found.id === 'anthropic') {
+      ai.setPrefs({ provider: 'anthropic', models: [], model: AI_MODELS.includes(ai.model as AiModel) ? ai.model : 'claude-opus-5-5' });
+    } else {
+      ai.setPrefs({ provider: found.id, customUrl: found.id === 'custom' ? url.trim() : ai.customUrl, models: found.models, model: found.models[0] ?? '' });
+    }
+    setCheck(found.id === 'anthropic' && claude.busy ? 'busy' : 'ok');
+    setKey('');
   };
 
   const remove = () =>
@@ -183,7 +178,7 @@ export default function AiSettings() {
           </Row>
         ) : check !== 'idle' ? (
           <Txt variant="subhead" color={check === 'ok' || check === 'busy' ? 'positive' : 'danger'}>
-            {check === 'ok' ? fill(t.detected, { provider: providerName(ai.provider, other) }) : check === 'busy' ? t.keyBusy : check === 'bad' ? t.keyBad : t.keyNet}
+            {check === 'ok' ? fill(t.detected, { provider: providerName(ai.provider, other) }) : check === 'busy' ? t.keyBusy : check === 'bad' ? t.keyBad : check === 'unchecked' ? t.keyUnchecked : t.keyNet}
           </Txt>
         ) : null}
         <Button label={t.keyCheck} onPress={save} disabled={!key.trim() || check === 'checking' || (pick === 'custom' && !url.trim())} />

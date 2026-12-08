@@ -61,7 +61,13 @@ export function chatModels(ids: string[], prefer: RegExp[]): string[] {
   return clean.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).slice(0, 40);
 }
 
-export type KeyCheck = { status: 'ok'; models: string[] } | { status: 'bad' | 'network' };
+/**
+ * Result of a key check.
+ * - bad: the company refused the key (401 / 403 / 400).
+ * - unchecked: the company answered 429 (rate limit) or 5xx (busy or down); the key was not checked.
+ * - network: no answer (no connection, timeout) or another unexpected answer.
+ */
+export type KeyCheck = { status: 'ok'; models: string[] } | { status: 'bad' | 'unchecked' | 'network' };
 
 /** Lists models with the key: proves the key works and gives the model picker. */
 export async function listModels(baseUrl: string, key: string, prefer: RegExp[], fetchImpl: typeof fetch = fetch): Promise<KeyCheck> {
@@ -72,6 +78,7 @@ export async function listModels(baseUrl: string, key: string, prefer: RegExp[],
     return { status: 'network' };
   }
   if (res.status === 401 || res.status === 403 || res.status === 400) return { status: 'bad' };
+  if (res.status === 429 || res.status >= 500) return { status: 'unchecked' };
   if (!res.ok) return { status: 'network' };
   try {
     const body = (await res.json()) as { data?: { id?: string }[]; models?: { id?: string; name?: string }[] };
@@ -80,6 +87,22 @@ export async function listModels(baseUrl: string, key: string, prefer: RegExp[],
   } catch {
     return { status: 'ok', models: [] };
   }
+}
+
+export type ProviderMatch = { status: 'ok'; id: ProviderId; models: string[] } | { status: 'bad' | 'unchecked' | 'network' };
+
+/**
+ * Checks the key with each candidate company in order. Only a refused key ("bad") moves on to the
+ * next company. A busy (unchecked) or unreachable company stops the search: the key was not checked, so it is
+ * not sent to another company, and a later refusal cannot hide the real problem.
+ */
+export async function findProvider(candidates: ProviderId[], check: (id: ProviderId) => Promise<KeyCheck>): Promise<ProviderMatch> {
+  for (const id of candidates) {
+    const r = await check(id);
+    if (r.status === 'ok') return { status: 'ok', id, models: r.models };
+    if (r.status !== 'bad') return { status: r.status };
+  }
+  return { status: 'bad' };
 }
 
 export type ChatMsg = { role: 'system' | 'user' | 'assistant'; content: string };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { chatModels, guessProviders, listModels, PROVIDERS, ProviderError, streamChat } from '@/engine/ai-providers';
+import { chatModels, findProvider, guessProviders, type KeyCheck, listModels, PROVIDERS, ProviderError, type ProviderId, streamChat } from '@/engine/ai-providers';
 
 const sseBody = (parts: string[]) => parts.map((p) => `data: ${JSON.stringify({ choices: [{ delta: { content: p } }] })}\n\n`).join('') + 'data: [DONE]\n\n';
 
@@ -31,6 +31,38 @@ describe('AI providers: any company', () => {
     expect(await listModels('https://api.openai.com/v1', 'k', PROVIDERS.openai.prefer, ok)).toEqual({ status: 'ok', models: ['gpt-5'] });
     expect(await listModels('https://api.openai.com/v1', 'k', [], bad)).toEqual({ status: 'bad' });
     expect(await listModels('https://api.openai.com/v1', 'k', [], down)).toEqual({ status: 'network' });
+  });
+
+  it('a busy or failing company means the key was not checked, not a bad key (P-222)', async () => {
+    const answer = (status: number) => (async () => new Response('{}', { status })) as unknown as typeof fetch;
+    expect(await listModels('https://api.openai.com/v1', 'k', [], answer(429))).toEqual({ status: 'unchecked' });
+    expect(await listModels('https://api.openai.com/v1', 'k', [], answer(503))).toEqual({ status: 'unchecked' });
+    expect(await listModels('https://api.openai.com/v1', 'k', [], answer(500))).toEqual({ status: 'unchecked' });
+    expect(await listModels('https://api.openai.com/v1', 'k', [], answer(401))).toEqual({ status: 'bad' });
+    expect(await listModels('https://api.openai.com/v1', 'k', [], answer(404))).toEqual({ status: 'network' });
+  });
+
+  it('auto mode moves on only after a refused key (P-222)', async () => {
+    const run = async (answers: Partial<Record<ProviderId, KeyCheck>>) => {
+      const asked: ProviderId[] = [];
+      const r = await findProvider(['openai', 'mistral', 'deepseek'], async (id) => {
+        asked.push(id);
+        return answers[id] ?? { status: 'bad' };
+      });
+      return { r, asked };
+    };
+    // Busy first company (unchecked): stop, do not send the key to the next one, and do not report "bad".
+    expect(await run({ openai: { status: 'unchecked' } })).toEqual({ r: { status: 'unchecked' }, asked: ['openai'] });
+    // No network: same.
+    expect(await run({ openai: { status: 'network' } })).toEqual({ r: { status: 'network' }, asked: ['openai'] });
+    // Refused, then busy: stop there.
+    expect(await run({ mistral: { status: 'unchecked' } })).toEqual({ r: { status: 'unchecked' }, asked: ['openai', 'mistral'] });
+    // Refused, then accepted.
+    expect(await run({ mistral: { status: 'ok', models: ['mistral-large-latest'] } })).toEqual({ r: { status: 'ok', id: 'mistral', models: ['mistral-large-latest'] }, asked: ['openai', 'mistral'] });
+    // Refused everywhere.
+    expect(await run({})).toEqual({ r: { status: 'bad' }, asked: ['openai', 'mistral', 'deepseek'] });
+    // Nothing to try.
+    expect(await findProvider([], async () => ({ status: 'ok', models: [] }))).toEqual({ status: 'bad' });
   });
 
   it('streams a Chat Completions reply and sends the history', async () => {
