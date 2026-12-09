@@ -10,11 +10,13 @@ import { View } from 'react-native';
 
 import { formatMoney, formatPercent } from '@/engine/format';
 import { forecast } from '@/engine/projection';
+import { goalRemoval } from '@/engine/removal';
 import { fill, useApp } from '@/state/app-store';
+import { alertDir } from '@/ui/bidi';
 import { Button, Card, Chip, NumberField, ProgressBar, Screen, SectionHeader, Stepper, TextField, Txt } from '@/ui/components';
 
 export default function GoalScreen() {
-  const { s, lang, profile, updateProfile } = useApp();
+  const { s, lang, isRTL, profile, updateProfile } = useApp();
   const [name, setName] = useState(profile.goalName);
   const [amount, setAmount] = useState(profile.goalAmount);
   const [years, setYears] = useState(profile.goalYears || 10);
@@ -31,8 +33,18 @@ export default function GoalScreen() {
   };
 
   const remove = () => {
-    updateProfile({ goalName: '', goalAmount: 0 });
-    router.back();
+    const c = goalRemoval(s.removeConfirm, profile.goalName, money(profile.goalAmount));
+    alertDir(isRTL, c.title, c.body, [
+      { text: s.settings.cancel, style: 'cancel' },
+      {
+        text: s.removeConfirm.goalAction,
+        style: 'destructive',
+        onPress: () => {
+          updateProfile({ goalName: '', goalAmount: 0 });
+          router.back();
+        },
+      },
+    ]);
   };
 
   return (

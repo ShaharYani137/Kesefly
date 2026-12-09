@@ -10,6 +10,7 @@ import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
 
 import { position } from '@/engine/positions';
+import { holdingRemoval } from '@/engine/removal';
 import { formatPrice, formatSigned } from '@/engine/stocks';
 import { fill, newId, useApp } from '@/state/app-store';
 import { guessCurrency } from '@/state/portfolio';
@@ -81,8 +82,18 @@ export default function HoldingEditor() {
   };
 
   const removeAll = () => {
-    removeSymbolRecords(symbol);
-    router.back();
+    const c = holdingRemoval(s.removeConfirm, symbol, { lots: myLots.length, sales: mySales.length, dividends: myDivs.length });
+    alertDir(isRTL, c.title, c.body, [
+      { text: s.settings.cancel, style: 'cancel' },
+      {
+        text: s.removeConfirm.holdingAction,
+        style: 'destructive',
+        onPress: () => {
+          removeSymbolRecords(symbol);
+          router.back();
+        },
+      },
+    ]);
   };
 
   return (
