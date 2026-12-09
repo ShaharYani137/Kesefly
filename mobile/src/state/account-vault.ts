@@ -2,7 +2,8 @@
  * Keeps each account's data apart on a shared phone.
  *
  * The stores save under fixed "live" keys (app-store, lab-store, ai-store, brain, tour, event
- * alerts). This module tracks which account owns the live data and swaps it on account change:
+ * alerts, chat alerts). This module tracks which account owns the live data and swaps it on
+ * account change:
  *   - signing out parks the live data under the owner (`<key>@<id>`) and clears the live keys,
  *     so the sign-in screen and the next account start empty;
  *   - signing in restores that account's parked data, or starts empty for a new account.
@@ -17,6 +18,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 
+import { CHAT_NOTIFIED_KEY } from './chat-keys';
+
 /** Live AsyncStorage keys that belong to the signed-in account. Keep in sync with the stores. */
 const DATA_KEYS = [
   'investapp/state/v1', // state/app-store.tsx STORAGE_KEY
@@ -25,6 +28,7 @@ const DATA_KEYS = [
   'investapp/brain/v1', // engine/brain.ts KEY
   'investapp/tour/v1', // ui/app-tour.tsx SEEN_KEY
   'investapp/events/seen/v1', // state/event-alerts.ts SEEN_KEY
+  CHAT_NOTIFIED_KEY, // state/chat-alerts.ts (via state/chat-keys.ts)
 ] as const;
 
 /** Live SecureStore keys that belong to the signed-in account (the AI company key). */
