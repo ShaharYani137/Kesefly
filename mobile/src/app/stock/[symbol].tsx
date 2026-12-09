@@ -12,9 +12,11 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { ago, getSymbolNews, type MarketEvent } from '@/engine/news';
+import { holdingRemoval } from '@/engine/removal';
 import { formatPrice, formatSigned, getHistory, getQuote, type HistoryPoint, type Quote, seriesStats, StockError } from '@/engine/stocks';
 import { fill, useApp } from '@/state/app-store';
 import { usePortfolio } from '@/state/portfolio';
+import { alertDir } from '@/ui/bidi';
 import { Appear, Button, Card, ChangeBadge, CountUp, Icon, IconButton, Pill, Row, Screen, SectionHeader, SymbolBadge, Txt } from '@/ui/components';
 import { AddHolding } from '@/ui/holding-form';
 import { enterFade } from '@/ui/motion';
@@ -31,7 +33,7 @@ const PERF: { key: '1W' | '1M' | '6M' | '1Y'; days: number }[] = [
 export default function StockPage() {
   const { symbol: raw } = useLocalSearchParams<{ symbol: string }>();
   const symbol = decodeURIComponent(raw ?? '').toUpperCase();
-  const { s, lang, watchlist, addSymbol, removeSymbol, addHolding, removeSymbolRecords } = useApp();
+  const { s, lang, isRTL, watchlist, addSymbol, removeSymbol, addHolding, removeSymbolRecords, holdings, sales, dividends } = useApp();
   const { colors } = useTokens();
   const pf = usePortfolio();
   const [q, setQ] = useState<Quote | null>(null);
@@ -64,6 +66,18 @@ export default function StockPage() {
     Haptics.selectionAsync().catch(() => {});
     if (watching) removeSymbol(symbol);
     else addSymbol(symbol);
+  };
+
+  const confirmRemove = () => {
+    const c = holdingRemoval(s.removeConfirm, symbol, {
+      lots: holdings.filter((h) => h.symbol === symbol).length,
+      sales: sales.filter((x) => x.symbol === symbol).length,
+      dividends: dividends.filter((x) => x.symbol === symbol).length,
+    });
+    alertDir(isRTL, c.title, c.body, [
+      { text: s.settings.cancel, style: 'cancel' },
+      { text: s.removeConfirm.holdingAction, style: 'destructive', onPress: () => removeSymbolRecords(symbol) },
+    ]);
   };
 
   return (
@@ -206,7 +220,7 @@ export default function StockPage() {
                 {pos.fees ? <Stat label={s.ledger.feesPaid} value={formatPrice(pos.fees, pf.cur, lang)} /> : null}
                 <Stat label={s.stock.weight} value={`${Math.round(pos.weight * 100)}%`} />
                 <Button kind="tonal" label={s.holding.edit} onPress={() => router.push({ pathname: '/holding/[symbol]', params: { symbol } })} />
-                <Button kind="destructive" label={s.stock.removeHolding} onPress={() => removeSymbolRecords(symbol)} />
+                <Button kind="destructive" label={s.stock.removeHolding} onPress={confirmRemove} />
               </Card>
             </>
           ) : null}

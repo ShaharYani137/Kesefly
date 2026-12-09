@@ -10,10 +10,12 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { formatMoney } from '@/engine/format';
+import { accountRemoval } from '@/engine/removal';
 import { feeCheck, ISRAELI, liquidDate, type SavingsAccount, type SavingsKind, US_KINDS } from '@/engine/savings';
 import { convert, getUsdIls } from '@/engine/stocks';
 import type { Currency } from '@/engine/types';
 import { fill, newId, useApp } from '@/state/app-store';
+import { alertDir } from '@/ui/bidi';
 import { Appear, Button, Card, Chip, Disclaimer, Pill, Row, Screen, SectionHeader, Segmented, Stepper, Txt } from '@/ui/components';
 import { cleanDate, cleanNum, Field, validDate } from '@/ui/holding-form';
 import { useTokens } from '@/ui/theme';
@@ -21,7 +23,7 @@ import { useTokens } from '@/ui/theme';
 const pct = (f: number) => `${Number((f * 100).toFixed(2))}%`;
 
 export default function SavingsScreen() {
-  const { s, lang, profile, savings, saveSavings, removeSavings, prefs, setPrefs } = useApp();
+  const { s, lang, isRTL, profile, savings, saveSavings, removeSavings, prefs, setPrefs } = useApp();
   const [rate, setRate] = useState<number | null>(null);
   const [editing, setEditing] = useState<SavingsAccount | 'new' | null>(null);
   const cur = profile.currency;
@@ -34,6 +36,22 @@ export default function SavingsScreen() {
   const total = savings.reduce((a, x) => a + convert(x.balance, x.currency, cur, rate), 0);
   const monthly = savings.reduce((a, x) => a + convert(x.monthly, x.currency, cur, rate), 0);
   const kinds = profile.country === 'US' ? [...US_KINDS, ...ISRAELI] : [...ISRAELI, ...US_KINDS];
+
+  // Confirms against the saved account (what will be lost), not the unsaved form draft.
+  const confirmDelete = (a: SavingsAccount) => {
+    const c = accountRemoval(s.removeConfirm, s.savings.kinds[a.kind], a.provider, formatMoney(a.balance, a.currency, lang));
+    alertDir(isRTL, c.title, c.body, [
+      { text: s.savings.cancel, style: 'cancel' },
+      {
+        text: s.removeConfirm.accountAction,
+        style: 'destructive',
+        onPress: () => {
+          removeSavings(a.id);
+          setEditing(null);
+        },
+      },
+    ]);
+  };
 
   return (
     <Screen title={s.savings.title} subtitle={s.savings.subtitle} onBack={() => router.back()}>
@@ -65,7 +83,7 @@ export default function SavingsScreen() {
       {savings.length ? <SectionHeader>{s.savings.title}</SectionHeader> : null}
       {savings.map((a, i) =>
         editing !== 'new' && editing?.id === a.id ? (
-          <AccountForm key={a.id} initial={a} kinds={kinds} onCancel={() => setEditing(null)} onSave={(x) => (saveSavings(x), setEditing(null))} onDelete={() => (removeSavings(a.id), setEditing(null))} />
+          <AccountForm key={a.id} initial={a} kinds={kinds} onCancel={() => setEditing(null)} onSave={(x) => (saveSavings(x), setEditing(null))} onDelete={() => confirmDelete(a)} />
         ) : (
           <Appear key={a.id} index={i + 1}>
             <AccountCard a={a} years={years} onEdit={() => setEditing(a)} />
