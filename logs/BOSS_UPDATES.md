@@ -939,3 +939,38 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - Rejected P-246, P-247, P-251: duplicates of P-021, P-005 and P-020 (details added there).
 
 **Next:** P-248 and P-245 next cycle. Next audit: connectivity-engineer + ios-specialist.
+
+## 2026-12-09 evening
+
+**Good news:** the npm registry works here now, so typecheck, tests and lint ran locally this cycle (all green on `main`: tsc 0 errors, 52 tests, lint clean). No replies, merges or comments since this morning; `main` has not moved since 2026-11-21. 60 agent PRs are open.
+
+**Waiting for you**
+1. **P-237: after sign-out or account switch on a slow network, the next account can use the previous account's chat login.** **Recommendation: yes**, with P-238, P-054 and P-160.
+2. **P-182: anyone can push a fake "Kesefly update" onto Android phones** (public debug signing key). **Recommendation: yes, soon.**
+3. **P-159: "Forgot password" can hand someone your login.** **Recommendation: yes.** Check Site URL in Supabase → Auth → URL Configuration, or hide "Forgot password".
+4. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** 58 checked fixes are stacked on it.
+5. **P-021: the AI key "auto" setting sends an unrecognised key to up to three AI companies.** **Recommendation: yes.**
+6. **P-236: "Delete all data" keeps AI chats, practice trades and price cache, and says "only on this device" to cloud users.** **Recommendation: yes.**
+7. **P-229 + P-001: anyone can name themselves "Kesefly Support" or "Name ✅" in chat.** **Recommendation: yes.**
+8. **P-196: someone holding your unlocked phone can change your PIN without the old one.** **Recommendation: yes**, with P-017 and P-152.
+9. **Are tablets and foldables a target?** (P-232). Say "no" and we drop it.
+10. **Still open, recommendations unchanged:** P-219; P-191 + P-192, P-183; P-173; P-160 + P-161 + P-174 part 1; P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-248: the "live" dot on Home stops animating when you are on another tab, in the background, or with Reduce Motion on (battery). [#62](https://github.com/ShaharYani137/Kesefly/pull/62). qa-tester PASS. Needs a quick phone check.
+- P-250: chat alert marks are now kept per account, so one account's marks no longer hide another's alerts on a shared phone. [#63](https://github.com/ShaharYani137/Kesefly/pull/63). qa-tester PASS, security-guardian PASS. Merging after #61 may need a one-line import merge.
+- From before: #5–#61.
+
+**Security**
+- New, P-257 (low-medium, approved): after sign-out the home-screen widget can keep showing the previous account's portfolio (shares, cost, value) until the app runs again. Fix: wipe the widget on account switch, without touching sign-in code.
+- Review of P-250 also found a chat-marks write race on sign-out; already fixed by P-239 in #61.
+
+**Approved / rejected since last update**
+- Approved P-253: editors (holding, goal, finances, savings) lose unsaved edits on Back or swipe with no warning; ask "Discard changes?".
+- Approved P-254: Israeli funds use up the stock-news slots and send empty Yahoo searches; skip them.
+- Approved P-255: a chat room opened and closed during a token refresh can leave a live channel on the server; skip the late join.
+- Approved P-256 (folded into P-007): an old chat-list reply can reset the unread count and app badge.
+- Approved P-257: above.
+- Rejected P-252: duplicate of P-241 (#60).
+
+**Next:** P-257 and P-254 next cycle (P-245 waits for #58). Next audit: security-guardian + android-specialist.
