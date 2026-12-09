@@ -1,13 +1,15 @@
 import { Children, type ReactNode, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, type ScrollViewProps, StyleSheet, Text, type TextProps, TextInput, View, type ViewStyle } from 'react-native';
+import { AppState, Platform, Pressable, ScrollView, type ScrollViewProps, StyleSheet, Text, type TextProps, TextInput, View, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
+import { useIsFocused } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useApp } from '@/state/app-store';
 import { bidi, ltr } from '@/ui/bidi';
 import { useKeyboardInset } from '@/ui/keyboard';
+import { shouldPulse } from '@/ui/live-dot-motion';
 import { enterItem, Springs } from '@/ui/motion';
 import { Fonts, Metrics, type TypeRole, useTokens } from '@/ui/theme';
 
@@ -730,12 +732,32 @@ export function SymbolBadge({ symbol, size = 40 }: { symbol: string; size?: numb
   );
 }
 
-/** Pulsing red dot for live content. */
+/**
+ * Pulsing red dot for live content.
+ * P-248: the endless pulse runs only while its screen is focused and the app is active; it is
+ * cancelled on blur, background and unmount. With Reduce Motion on, only the static dot shows.
+ * When stopped, p = 1 hides the ring (opacity 0), leaving the same 8 pt dot inside the same 10 pt box.
+ */
 export function LiveDot({ color = '#E53935' }: { color?: string }) {
-  const p = useSharedValue(0);
+  const p = useSharedValue(1);
+  const focused = useIsFocused();
+  const reduceMotion = useReducedMotion();
+  const [appState, setAppState] = useState(AppState.currentState);
   useEffect(() => {
+    const sub = AppState.addEventListener('change', setAppState);
+    return () => sub.remove();
+  }, []);
+  const animate = shouldPulse({ focused, appState, reduceMotion });
+  useEffect(() => {
+    if (!animate) {
+      cancelAnimation(p);
+      p.set(1);
+      return;
+    }
+    p.set(0);
     p.set(withRepeat(withTiming(1, { duration: 1200 }), -1, false));
-  }, [p]);
+    return () => cancelAnimation(p);
+  }, [animate, p]);
   const ring = useAnimatedStyle(() => ({ opacity: 1 - p.value, transform: [{ scale: 1 + p.value * 1.6 }] }));
   return (
     <View style={{ width: 10, height: 10, alignItems: 'center', justifyContent: 'center' }}>
