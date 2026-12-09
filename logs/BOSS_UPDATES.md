@@ -921,7 +921,7 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 7. **P-229 + P-001: anyone can name themselves "Kesefly Support" or "Name ✅" in chat.** **Recommendation: yes.**
 8. **P-196: someone holding your unlocked phone can change your PIN without the old one.** **Recommendation: yes**, with P-017 and P-152.
 9. **Are tablets and foldables a target?** (P-232). Say "no" and we drop it.
-10. **Still open, recommendations unchanged:** P-219; P-191 + P-192, P-183; P-173; P-160 + P-161 + P-174 part 1; P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-020, P-039, P-048 (yes); P-024; P-020 / P-041, P-029; PR #2 merge, PR #3 hold.
+10. **Still open, recommendations unchanged:** P-219; P-191 + P-192, P-183; P-173; P-160 + P-161 + P-174 part 1; P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-024; P-020 / P-041, P-029; PR #2 merge, PR #3 hold.
 
 **Done (awaiting your merge)**
 - P-241: removing a holding, savings/pension account or the goal now asks first and says what will be lost (e.g. "3 purchases, 1 sale; your Tax page will change"), EN/HE. [#60](https://github.com/ShaharYani137/Kesefly/pull/60). qa-tester PASS. Needs a Hebrew check on a phone.
