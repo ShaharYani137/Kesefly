@@ -13,6 +13,10 @@
  *
  * The task reads language and sound straight from AsyncStorage, because it may run with no UI
  * mounted. Signed out or device mode: nothing is checked and the badge is cleared.
+ *
+ * Sign-out during a check: the check notes the account-vault generation when it starts and
+ * stops after any await once the account data was swapped (`canSave` is false), so it posts no
+ * notification, badge or "notified" marks for the old account (see state/account-vault.ts).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as BackgroundTask from 'expo-background-task';
@@ -25,6 +29,7 @@ import type { Lang } from '@/engine/types';
 import { STRINGS } from '@/i18n/strings';
 import { bidi } from '@/ui/bidi';
 
+import { canSave, generation } from './account-vault';
 import { DEFAULT_PREFS, fill, type Prefs, STORAGE_KEY } from './app-store';
 import { CLOUD, getAccessToken } from './auth';
 import { channelId, contentSound, DEFAULT_SOUNDS, ensureSoundChannel, type SoundId } from './sounds';
@@ -85,14 +90,21 @@ function chatName(c: Conversation, lang: Lang): string {
  * `quiet`: update the badge and the "already notified" marks, but post nothing (app on screen).
  */
 export async function checkChats(quiet = false): Promise<number> {
+  // Stop if the account changes (sign-out / sign-in) while this check runs.
+  const startGen = generation();
+  const live = () => canSave(startGen);
   if (!CLOUD || !(await getAccessToken())) {
     await clearChatBadge();
     return 0;
   }
+  if (!live()) return 0;
   const convs = await listConversations();
+  if (!live()) return 0;
   await updateChatBadge(convs);
+  if (!live()) return 0;
 
   const notified = await readNotified();
+  if (!live()) return 0;
   const fresh = convs.filter((c) => (c.unread ?? 0) > 0 && c.last_at && c.last_at !== notified[c.id] && c.last_at > (notified[c.id] ?? ''));
   const next: Notified = {};
   // Keep marks only for chats the user is still in.
@@ -105,6 +117,7 @@ export async function checkChats(quiet = false): Promise<number> {
     const he = lang === 'he';
     await ensureChatChannel(lang, sound);
     for (const c of fresh.slice(0, MAX_PER_RUN)) {
+      if (!live()) return sent;
       const preview = (c.last_body ?? '').replace(/\s+/g, ' ').trim().slice(0, PREVIEW_LEN);
       const more = (c.unread ?? 0) > 1 ? ` ${fill(s.notifyMore, { n: (c.unread ?? 0) - 1 })}` : '';
       await Notifications.scheduleNotificationAsync({
@@ -119,6 +132,8 @@ export async function checkChats(quiet = false): Promise<number> {
       sent++;
     }
   }
+  // Do not write the old account's marks after a swap.
+  if (!live()) return sent;
   for (const c of fresh) next[c.id] = c.last_at;
   await AsyncStorage.setItem(NOTIFIED_KEY, JSON.stringify(next));
   return sent;

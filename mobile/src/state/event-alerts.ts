@@ -12,6 +12,11 @@
  * At most 3 alerts per run, so a busy news day does not flood the phone.
  *
  * The task reads settings straight from AsyncStorage, because it may run with no UI mounted.
+ *
+ * Sign-out during a check: the check notes the account-vault generation when it starts and
+ * stops after any await once the live data was swapped (`canSave` is false). It then posts no
+ * more alerts and does not write the old account's seen ids / moves into the next account's
+ * live key (see state/account-vault.ts).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as BackgroundTask from 'expo-background-task';
@@ -24,6 +29,7 @@ import type { Lang } from '@/engine/types';
 import { STRINGS } from '@/i18n/strings';
 import { bidi, ltr } from '@/ui/bidi';
 
+import { canSave, generation } from './account-vault';
 import { DEFAULT_PREFS, type Prefs, STORAGE_KEY } from './app-store';
 import { channelId, contentSound, DEFAULT_SOUNDS, ensureSoundChannel, type NotifType, type SoundId } from './sounds';
 
@@ -95,8 +101,12 @@ function isQuiet(d = new Date()): boolean {
 
 /** One check. Returns how many notifications were sent. Safe to call from UI or background. */
 export async function checkEvents(): Promise<number> {
+  // Stop if the account changes (sign-out / sign-in) while this check runs.
+  const startGen = generation();
+  const live = () => canSave(startGen);
+  if (!live()) return 0;
   const raw = await AsyncStorage.getItem(STORAGE_KEY);
-  if (!raw) return 0;
+  if (!raw || !live()) return 0;
   const saved = JSON.parse(raw) as Saved;
   if (!saved.eventAlerts) return 0;
   const prefs = { ...DEFAULT_PREFS, ...saved.prefs };
@@ -108,12 +118,15 @@ export async function checkEvents(): Promise<number> {
   const symbols = [...new Set([...held, ...(saved.watchlist ?? [])])];
 
   const seen = await readSeen();
+  if (!live()) return 0;
   // First run: only look back 2 hours, so turning alerts on does not replay yesterday's news.
   const since = seen.lastCheck || Date.now() - 2 * 3600_000;
   const sounds = { ...DEFAULT_SOUNDS, ...prefs.sounds };
   await ensureEventsChannel(lang, sounds);
+  if (!live()) return 0;
 
   const events = await getEvents({ symbols, lang, force: true });
+  if (!live()) return 0;
   // Stories in the app language rank a little higher, so a Hebrew user gets Hebrew sources first.
   const rank = (e: MarketEvent) => e.score + (e.lang === lang ? 8 : 0);
   const fresh = events
@@ -123,6 +136,7 @@ export async function checkEvents(): Promise<number> {
 
   let sent = 0;
   for (const e of fresh) {
+    if (!live()) return sent;
     await Notifications.scheduleNotificationAsync({
       content: { ...eventContent(e, lang), data: { url: '/events', link: e.link }, sound: contentSound(sounds.events) },
       trigger: { channelId: channelId('events', sounds.events) } as Notifications.NotificationTriggerInput,
@@ -135,7 +149,9 @@ export async function checkEvents(): Promise<number> {
   const moves = seen.moves.filter((m) => m.endsWith(day));
   if (held.length && sent < MAX_PER_RUN) {
     const quotes = await getQuotes(held, true);
+    if (!live()) return sent;
     for (const sym of held) {
+      if (!live()) return sent;
       const q = quotes[sym];
       const key = `${sym}|${day}`;
       if (!q || Math.abs(q.changePct) < prefs.moveThreshold / 100 || moves.includes(key) || sent >= MAX_PER_RUN) continue;
@@ -156,6 +172,8 @@ export async function checkEvents(): Promise<number> {
     }
   }
 
+  // Do not write this account's seen ids / moves into the next account's live key.
+  if (!live()) return sent;
   const ids = [...fresh.map((e) => e.id), ...seen.ids].slice(0, 400);
   await AsyncStorage.setItem(SEEN_KEY, JSON.stringify({ ids, lastCheck: Date.now(), moves } satisfies Seen));
   return sent;
