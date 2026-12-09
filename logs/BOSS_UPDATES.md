@@ -906,3 +906,36 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - P-244, P-245: small follow-ups to #59 and #58.
 
 **Next:** P-241 and P-239 next cycle. Next audit: security-guardian + performance-engineer.
+
+## 2026-12-09 morning
+
+**Still blocked locally:** no npm registry here, so full typecheck, lint and vitest run only in PR checks. No replies, merges or comments since last evening; `main` has not moved since 2026-11-21. 58 agent PRs are open. PR checks on #58 and #59 are green.
+
+**Waiting for you**
+1. **P-237: after sign-out or account switch on a slow network, the next account can use the previous account's chat login.** **Recommendation: yes**, with P-238 (sign-out clears the phone first; now also parks the account before the server call), P-054 and P-160.
+2. **P-182: anyone can push a fake "Kesefly update" onto Android phones** (public debug signing key). **Recommendation: yes, soon.**
+3. **P-159: "Forgot password" can hand someone your login.** **Recommendation: yes.** Check Site URL in Supabase → Auth → URL Configuration, or hide "Forgot password".
+4. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** 56 checked fixes are stacked on it.
+5. **P-021 (raised again today): the AI key "auto" setting sends an unrecognised key to up to three AI companies.** Try at most one, and ask when the key format is unclear? **Recommendation: yes.**
+6. **P-236: "Delete all data" keeps AI chats, practice trades and price cache, and says "only on this device" to cloud users.** **Recommendation: yes.**
+7. **P-229 + P-001: anyone can name themselves "Kesefly Support" or "Name ✅" in chat.** **Recommendation: yes.**
+8. **P-196: someone holding your unlocked phone can change your PIN without the old one.** **Recommendation: yes**, with P-017 and P-152.
+9. **Are tablets and foldables a target?** (P-232). Say "no" and we drop it.
+10. **Still open, recommendations unchanged:** P-219; P-191 + P-192, P-183; P-173; P-160 + P-161 + P-174 part 1; P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-020, P-039, P-048 (yes); P-024; P-020 / P-041, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-241: removing a holding, savings/pension account or the goal now asks first and says what will be lost (e.g. "3 purchases, 1 sale; your Tax page will change"), EN/HE. [#60](https://github.com/ShaharYani137/Kesefly/pull/60). qa-tester PASS. Needs a Hebrew check on a phone.
+- P-239: an alert check running during sign-out no longer posts the old account's alerts or leaves its alert history for the next account. [#61](https://github.com/ShaharYani137/Kesefly/pull/61). qa-tester PASS, security-guardian PASS.
+- From before: #5–#59.
+
+**Security**
+- Audit of main found one new issue, already covered by P-021 (above). Logging, clipboard, Android permissions, lockfile and Supabase functions checked clean.
+- P-250 (low, approved): chat alert marks are shared between accounts on one phone.
+
+**Approved / rejected since last update**
+- Approved P-248: the "live" pulse dots on Home keep animating every frame on every tab (battery); run only while Home is visible.
+- Approved P-249: opening a stock page re-downloads prices for every holding; reuse recent prices for the others.
+- Approved P-250: above.
+- Rejected P-246, P-247, P-251: duplicates of P-021, P-005 and P-020 (details added there).
+
+**Next:** P-248 and P-245 next cycle. Next audit: connectivity-engineer + ios-specialist.

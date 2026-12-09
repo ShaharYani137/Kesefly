@@ -574,3 +574,10 @@ One section per working session. Newest at bottom.
 - **Work done:** no human activity since morning; #56/#57 checks green. Audits gave P-237..P-243; reviews added P-244, P-245. Implemented P-235 (PR #58) and P-230 (PR #59); qa-tester PASS on both (P-235 after one fix), security-guardian PASS on P-230.
 - **Decisions:** P-237 and P-238 needs-human (session handling). P-239..P-245 approved. Settings sample notifications get their own `preview` kind so tip cancelling never removes them.
 - **Next steps:** confirm PR checks on #58 and #59; next cycle P-241 and P-239; next audit security-guardian + performance-engineer. Humans: merge #5 first, answer the gate items.
+
+## Session 42 — 2026-12-09 (branch `agents/boss-log`, scheduled Boss morning cycle)
+
+- **Goal:** one Boss cycle: check changes, audit (security-guardian + performance-engineer), decide, implement P-241 and P-239, log.
+- **Work done:** no human activity since last evening; #58/#59 checks green. Audits gave P-246..P-249; reviews added P-250, P-251. Implemented P-241 (PR #60) and P-239 (PR #61); qa-tester PASS on both, security-guardian PASS on P-239.
+- **Decisions:** P-246, P-247, P-251 rejected as duplicates (notes added to P-021, P-005, P-020). P-248..P-250 approved. P-239 accepts one skipped alert check at app start and a possible repeat alert on quick re-sign-in, rather than leaking across accounts.
+- **Next steps:** confirm PR checks on #60 and #61; next cycle P-248 and P-245; next audit connectivity-engineer + ios-specialist. Humans: merge #5 first, answer the gate items.
