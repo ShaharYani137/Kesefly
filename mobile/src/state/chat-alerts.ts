@@ -27,10 +27,10 @@ import { bidi } from '@/ui/bidi';
 
 import { DEFAULT_PREFS, fill, type Prefs, STORAGE_KEY } from './app-store';
 import { CLOUD, getAccessToken } from './auth';
+import { CHAT_NOTIFIED_KEY as NOTIFIED_KEY } from './chat-keys';
 import { channelId, contentSound, DEFAULT_SOUNDS, ensureSoundChannel, type SoundId } from './sounds';
 
 export const CHAT_TASK = 'kesefly-chat-check';
-const NOTIFIED_KEY = 'investapp/chat/notified/v1';
 const MAX_PER_RUN = 5;
 const PREVIEW_LEN = 120;
 

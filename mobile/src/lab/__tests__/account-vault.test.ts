@@ -69,6 +69,25 @@ describe('account vault', () => {
     expect(reloads).toBeGreaterThan(0);
   });
 
+  it('keeps chat alert marks per account', async () => {
+    const { CHAT_NOTIFIED_KEY } = await import('@/state/chat-keys');
+    const v = await import('@/state/account-vault');
+    await v.openAccount('a@example.com');
+    async.set(CHAT_NOTIFIED_KEY, '{"conv-1":"2026-12-01T10:00:00Z"}');
+
+    // Sign out: A's marks leave the live key, so B starts with none.
+    await v.parkAccount();
+    expect(async.get(CHAT_NOTIFIED_KEY)).toBeUndefined();
+    await v.openAccount('b@example.com');
+    expect(async.get(CHAT_NOTIFIED_KEY)).toBeUndefined();
+    async.set(CHAT_NOTIFIED_KEY, '{"conv-1":"2026-12-02T10:00:00Z"}');
+
+    // Back to A: A's marks return, not B's.
+    await v.parkAccount();
+    await v.openAccount('a@example.com');
+    expect(async.get(CHAT_NOTIFIED_KEY)).toBe('{"conv-1":"2026-12-01T10:00:00Z"}');
+  });
+
   it('blocks saves of data loaded before a swap', async () => {
     const v = await import('@/state/account-vault');
     await v.openAccount('a@example.com');
