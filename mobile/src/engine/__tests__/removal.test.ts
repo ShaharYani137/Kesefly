@@ -51,3 +51,21 @@ describe('EN and HE parity', () => {
     for (const k of Object.keys(en) as (keyof typeof en)[]) expect(holes(he[k])).toEqual(holes(en[k]));
   });
 });
+
+describe('edge cases (QA, P-241)', () => {
+  it('adds the Tax note when there are only dividends', () => {
+    expect(holdingRemoval(en, 'SCHD', { lots: 1, sales: 0, dividends: 2 }).body).toBe(
+      'This deletes all your SCHD records: 1 purchase, 2 dividends. Your Tax page uses these sales and dividends, so its figures will change. You can’t undo this.',
+    );
+  });
+  it('lists sales of a fully sold position with no purchases left', () => {
+    const c = holdingRemoval(en, 'TSLA', { lots: 0, sales: 3, dividends: 0 });
+    expect(c.body).toBe('This deletes all your TSLA records: 3 sales. Your Tax page uses these sales and dividends, so its figures will change. You can’t undo this.');
+  });
+  it('treats a whitespace-only goal name as no name', () => {
+    expect(goalRemoval(en, '   ', '$5,000').body).toBe('This clears your goal of $5,000 from your plan. You can’t undo this.');
+  });
+  it('uses Hebrew plural forms for every record kind', () => {
+    expect(holdingRemoval(he, 'TEVA', { lots: 4, sales: 1, dividends: 5 }).body).toContain('4 קניות, מכירה אחת, 5 דיבידנדים');
+  });
+});
