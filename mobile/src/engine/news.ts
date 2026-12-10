@@ -15,6 +15,8 @@
  * No React imports: the background alert task uses this file too.
  */
 
+import { isFund } from './stocks';
+
 export type NewsItem = {
   id: string;
   title: string;
@@ -370,7 +372,8 @@ export async function getEvents(opts: { symbols: string[]; lang: 'en' | 'he'; fo
   if (!opts.force && memo && memo.key === key && Date.now() - memo.at < MEMO_MS) return memo.events;
 
   const feeds = FEEDS.filter((f) => f.lang === 'en' || opts.lang === 'he');
-  const tickerSyms = opts.symbols.filter((s) => !s.startsWith('^')).slice(0, 6);
+  // Israeli mutual funds have no Yahoo stories: skip them so shares get the 6 slots.
+  const tickerSyms = opts.symbols.filter((s) => !s.startsWith('^') && !isFund(s)).slice(0, 6);
   const batches = await Promise.allSettled([...feeds.map(fetchFeed), ...tickerSyms.map((s) => fetchTickerNews(s))]);
   const items = batches.flatMap((b) => (b.status === 'fulfilled' ? b.value : [])).map(splitGoogleSource);
 
@@ -411,6 +414,8 @@ async function localize(events: MarketEvent[], lang: 'en' | 'he'): Promise<Marke
 
 /** Stories about one symbol (for the stock page and the chat). */
 export async function getSymbolNews(symbol: string, count = 6, lang: 'en' | 'he' = 'en'): Promise<MarketEvent[]> {
+  // Israeli mutual funds have no Yahoo stories (search by fund number only returns empty).
+  if (isFund(symbol)) return [];
   try {
     let items = await fetchTickerNews(symbol, count);
     // Tel Aviv listings often have no Yahoo stories; dual-listed companies do under the US symbol.
