@@ -1011,3 +1011,40 @@ No replies, merges or comments since last evening; `main` has not moved since 20
 - Added to P-084 and P-034 (Android Back in AI chat, AI composer direction).
 
 **Next:** P-259 and P-253 next cycle. Next audit: connectivity-engineer + performance-engineer.
+
+## 2026-12-10 evening
+
+No replies, merges or comments since this morning; `main` has not moved since 2026-11-21. 64 agent PRs are open. GitHub started no PR check run for #64–#67 (the last runs were for #62/#63 on 2026-12-09), so this cycle's checks ran locally (tsc, vitest, expo lint) on each branch.
+
+**Waiting for you**
+1. **P-237: after sign-out or account switch on a slow network, the next account can use the previous account's chat login.** **Recommendation: yes**, with P-238, P-054 and P-160.
+2. **P-182: anyone can push a fake "Kesefly update" onto Android phones** (public debug signing key). **Recommendation: yes, soon.**
+3. **P-159: "Forgot password" can hand someone your login.** **Recommendation: yes.**
+4. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** 62 checked fixes are stacked behind it.
+5. **P-021: the AI key "auto" setting sends an unrecognised key to up to three AI companies.** **Recommendation: yes.**
+6. **P-236: "Delete all data" keeps AI chats, practice trades and price cache.** **Recommendation: yes.**
+7. **P-229 + P-001: anyone can name themselves "Kesefly Support" or "Name ✅" in chat.** **Recommendation: yes.**
+8. **P-196: someone holding your unlocked phone can change your PIN without the old one.** **Recommendation: yes**, with P-017 and P-152.
+9. **P-024: phone backups carry holdings, AI chats, memory notes and parked accounts.** **Recommendation: off for Android (`allowBackup: false`)**, and say so in the privacy text.
+10. **Tablets and foldables a target?** (P-232). Say "no" and we drop it.
+11. **Still open, recommendations unchanged:** P-219; P-191 + P-192, P-183; P-173; P-160 + P-161 + P-174 part 1; P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-020 / P-041, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-253: the holding, goal, finances and savings editors now ask "Discard changes?" before Back, iOS edge swipe or Android Back throws away edits; Save and Remove are never blocked. [#67](https://github.com/ShaharYani137/Kesefly/pull/67). qa-tester PASS. Needs a phone check (swipe and Back in each editor, Hebrew).
+- P-259: AI chat and Helper text boxes grow with long questions on Android instead of scrolling inside one line. [#66](https://github.com/ShaharYani137/Kesefly/pull/66). qa-tester PASS.
+- From before: #5–#65.
+
+**Security**
+- No new security findings this cycle (connectivity and performance audits).
+
+**Approved / rejected since last update**
+- Approved P-263: Helper "my portfolio" answer says when some holdings have no price, instead of a wrong total and concentration warning.
+- Approved P-264: Lab ATR stop shows loading / "couldn't load" + Retry, not "Not enough bars".
+- Approved P-265: Lab hub stops doubling the monitor's forced quotes and stops in the background.
+- Approved P-266: Lab scanner stops when you leave it.
+- Approved P-267: Android skips the widget refresh (≈17 requests) when no widget is placed.
+- Approved P-268 (low priority, medium risk): replace the 573 KB Anthropic SDK (11% of the app's JS) with a small streaming client.
+- Approved P-269: discard-dialog hardening and Hebrew label check (after #67).
+- P-157 unblocked with a measurement: unused font weights are ~2.07 MB of every build.
+
+**Next:** P-263 and P-264 next cycle. Next audit: security-guardian + qa-tester.
