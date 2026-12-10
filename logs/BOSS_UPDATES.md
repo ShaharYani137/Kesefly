@@ -974,3 +974,40 @@ Twice a day (morning and evening) the **boss** agent appends an update here and 
 - Rejected P-252: duplicate of P-241 (#60).
 
 **Next:** P-257 and P-254 next cycle (P-245 waits for #58). Next audit: security-guardian + android-specialist.
+
+## 2026-12-10 morning
+
+No replies, merges or comments since last evening; `main` has not moved since 2026-11-21. 62 agent PRs are open. Checks ran locally on `main` (tsc 0 errors, 52 tests). Note: `npm ci` fails on `main` because `package-lock.json` is out of sync with `package.json` (typescript 5.9.3 missing); PR #5's check uses `npm ci`, so the lockfile should be refreshed when #5 merges.
+
+**Waiting for you**
+1. **P-237: after sign-out or account switch on a slow network, the next account can use the previous account's chat login.** **Recommendation: yes**, with P-238, P-054 and P-160.
+2. **P-182: anyone can push a fake "Kesefly update" onto Android phones** (public debug signing key). **Recommendation: yes, soon.**
+3. **P-159: "Forgot password" can hand someone your login.** **Recommendation: yes.** Check Site URL in Supabase → Auth → URL Configuration, or hide "Forgot password".
+4. **Merge PR #5 (PR checks) first?** **Recommendation: merge.** 60 checked fixes are stacked on it.
+5. **P-021: the AI key "auto" setting sends an unrecognised key to up to three AI companies.** **Recommendation: yes.**
+6. **P-236: "Delete all data" keeps AI chats, practice trades and price cache, and says "only on this device" to cloud users.** **Recommendation: yes.**
+7. **P-229 + P-001: anyone can name themselves "Kesefly Support" or "Name ✅" in chat.** **Recommendation: yes.**
+8. **P-196: someone holding your unlocked phone can change your PIN without the old one.** **Recommendation: yes**, with P-017 and P-152.
+9. **P-024 (backups), now wider:** Android/iOS backups also carry AI chats, memory notes, your name and interests, and every signed-out account's copy. Keep backups on, or turn them off? **Recommendation: off for Android (`allowBackup: false`)**, and say so in the privacy text.
+10. **Are tablets and foldables a target?** (P-232). Say "no" and we drop it.
+11. **Optional:** turn on Dependabot alerts in GitHub Settings → Code security (pairs with P-258).
+12. **Still open, recommendations unchanged:** P-219; P-191 + P-192, P-183; P-173; P-160 + P-161 + P-174 part 1; P-152, P-153, P-150, P-135, P-131 + P-119, P-109, P-100, P-093, P-088, P-089, P-062, P-063, P-019, P-054, P-060, P-017, P-039, P-048 (yes); P-020 / P-041, P-029; PR #2 merge, PR #3 hold.
+
+**Done (awaiting your merge)**
+- P-257: signing out or switching accounts now clears the home-screen widget (iOS and Android), so it no longer shows the previous account's shares and value; late background syncs can't bring them back. [#64](https://github.com/ShaharYani137/Kesefly/pull/64). qa-tester PASS, security-guardian PASS. Needs a phone check (sign out, kill the app, look at the widget).
+- P-254: Israeli funds no longer use up the stock-news slots or send empty searches (with your fund numbers) to Yahoo. [#65](https://github.com/ShaharYani137/Kesefly/pull/65). qa-tester PASS, security-guardian PASS.
+- From before: #5–#63.
+
+**Security**
+- Audit (dependencies, AI/Lab storage, CSV import and export, workflows): no new app risk. `npm audit` shows 17 advisories (1 critical, 2 high), all in build/dev tools, none reach the app. New P-258 (low, approved): add Dependabot so they and the pinned CI actions get update PRs.
+- Backup finding added to P-024 (item 9 above).
+
+**Approved / rejected since last update**
+- Approved P-258: Dependabot config (no major upgrades).
+- Approved P-259: AI chat and Helper text boxes stay one line on Android; let them grow.
+- Approved P-260: AI chat is hard to follow with TalkBack/VoiceOver (no speaker, delete only by long press).
+- Approved P-261: build the Android app on PRs that touch native config (after #5 and #11).
+- Approved P-262: Android "New chat" as an M3 floating button (low priority).
+- Added to P-084 and P-034 (Android Back in AI chat, AI composer direction).
+
+**Next:** P-259 and P-253 next cycle. Next audit: connectivity-engineer + performance-engineer.
