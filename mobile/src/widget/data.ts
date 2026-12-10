@@ -4,6 +4,7 @@
  * quotes and the USD/ILS rate itself.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getLocales } from 'expo-localization';
 
 import { bySymbol, type DividendIn, type LotIn, position, type SaleIn } from '@/engine/positions';
 import { marketStatus, formatDuration } from '@/engine/clock';
@@ -11,6 +12,7 @@ import { convert, formatPrice, formatSigned, getHistory, getQuotes, getUsdIls, t
 import type { Lang } from '@/engine/types';
 import { STRINGS } from '@/i18n/strings';
 import { openOrders, type PaperAccount } from '@/lab/paper';
+import { generation } from '@/state/account-vault';
 import { STORAGE_KEY } from '@/state/app-store';
 import { LAB_KEY } from '@/state/lab-key';
 
@@ -93,11 +95,24 @@ type Saved = {
 const two = (n: number) => String(n).padStart(2, '0');
 
 /**
+ * Phone language, used when no account data is saved (signed out, or a new account before its
+ * first save), so the widget's empty message is not always English. Same rule as app-store.
+ */
+export function deviceLang(): Lang {
+  try {
+    const code = getLocales()[0]?.languageCode;
+    return code === 'he' || code === 'iw' ? 'he' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+/**
  * Last good widget numbers. Android runs the widget task with the phone locked or the app
  * closed, often with no network (Doze), so fetches fail; the widget then shows these instead
  * of falling back to the empty message.
  */
-const CACHE_KEY = 'investapp/widget-cache/v1';
+export const CACHE_KEY = 'investapp/widget-cache/v1';
 type Spark = { spark: number[]; base: number };
 type Cache = { at: number; quotes: Record<string, Quote>; rate: number | null; charts: Record<string, Spark> };
 
@@ -117,6 +132,8 @@ async function readCache(): Promise<Cache | null> {
 }
 
 export async function widgetData(): Promise<WidgetData> {
+  // Account switch during this run (account-vault.ts): do not save the old account's quotes.
+  const gen = generation();
   let saved: Saved = {};
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);
@@ -124,7 +141,7 @@ export async function widgetData(): Promise<WidgetData> {
   } catch {
     // Empty state below.
   }
-  const lang: Lang = saved.lang === 'he' ? 'he' : 'en';
+  const lang: Lang = saved.lang === 'he' || saved.lang === 'en' ? saved.lang : deviceLang();
   const s = STRINGS[lang];
   const cur = saved.profile?.currency ?? 'USD';
   const holdings = saved.holdings ?? [];
@@ -206,7 +223,7 @@ export async function widgetData(): Promise<WidgetData> {
   const at = stale && cache ? cache.at : Date.now();
   const keep = Object.fromEntries(symbols.filter((sym) => quotes[sym]).map((sym) => [sym, quotes[sym]]));
   const keepCharts = Object.fromEntries(symbols.filter((sym) => charts[sym]).map((sym) => [sym, charts[sym]]));
-  if (Object.keys(keep).length || rate != null) {
+  if ((Object.keys(keep).length || rate != null) && gen === generation()) {
     await AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ at, quotes: keep, rate, charts: keepCharts } satisfies Cache)).catch(() => {});
   }
 
