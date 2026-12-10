@@ -15,6 +15,8 @@ import { convert, getUsdIls } from '@/engine/stocks';
 import type { Currency } from '@/engine/types';
 import { fill, newId, useApp } from '@/state/app-store';
 import { Appear, Button, Card, Chip, Disclaimer, Pill, Row, Screen, SectionHeader, Segmented, Stepper, Txt } from '@/ui/components';
+import { useDiscardGuard } from '@/ui/discard-guard';
+import { isDirty } from '@/ui/dirty';
 import { cleanDate, cleanNum, Field, validDate } from '@/ui/holding-form';
 import { useTokens } from '@/ui/theme';
 
@@ -175,15 +177,29 @@ function AccountForm({
   onDelete?: () => void;
 }) {
   const { s } = useApp();
-  const [kind, setKind] = useState(initial.kind);
-  const [provider, setProvider] = useState(initial.provider);
-  const [currency, setCurrency] = useState<Currency>(initial.currency);
   const num = (v: number) => (v ? String(Number(v.toFixed(4))) : '');
-  const [balance, setBalance] = useState(num(initial.balance));
-  const [monthly, setMonthly] = useState(num(initial.monthly));
-  const [feeDep, setFeeDep] = useState(num(initial.feeDeposit * 100));
-  const [feeBal, setFeeBal] = useState(num(initial.feeBalance * 100));
-  const [opened, setOpened] = useState(initial.opened ?? '');
+  // The values the form opened with, to tell whether anything changed (P-253).
+  const [start] = useState(() => ({
+    kind: initial.kind,
+    provider: initial.provider,
+    currency: initial.currency,
+    balance: num(initial.balance),
+    monthly: num(initial.monthly),
+    feeDep: num(initial.feeDeposit * 100),
+    feeBal: num(initial.feeBalance * 100),
+    opened: initial.opened ?? '',
+  }));
+  const [kind, setKind] = useState(start.kind);
+  const [provider, setProvider] = useState(start.provider);
+  const [currency, setCurrency] = useState<Currency>(start.currency);
+  const [balance, setBalance] = useState(start.balance);
+  const [monthly, setMonthly] = useState(start.monthly);
+  const [feeDep, setFeeDep] = useState(start.feeDep);
+  const [feeBal, setFeeBal] = useState(start.feeBal);
+  const [opened, setOpened] = useState(start.opened);
+  // Leaving the Savings page while this form has edits asks first. Save, Cancel and Delete close
+  // the form (it unmounts), which turns the guard off without leaving the page.
+  useDiscardGuard(isDirty(start, { kind, provider, currency, balance, monthly, feeDep, feeBal, opened }));
   const us = US_KINDS.includes(kind);
   const ok = Number(balance) > 0 && validDate(opened);
 

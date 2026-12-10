@@ -12,13 +12,18 @@ import { formatMoney, formatPercent } from '@/engine/format';
 import { forecast } from '@/engine/projection';
 import { fill, useApp } from '@/state/app-store';
 import { Button, Card, Chip, NumberField, ProgressBar, Screen, SectionHeader, Stepper, TextField, Txt } from '@/ui/components';
+import { useDiscardGuard } from '@/ui/discard-guard';
+import { isDirty } from '@/ui/dirty';
 
 export default function GoalScreen() {
   const { s, lang, profile, updateProfile } = useApp();
-  const [name, setName] = useState(profile.goalName);
-  const [amount, setAmount] = useState(profile.goalAmount);
-  const [years, setYears] = useState(profile.goalYears || 10);
-  const [monthly, setMonthly] = useState(profile.monthlyInvest);
+  // The values the editor opened with, to tell whether anything changed (P-253).
+  const [start] = useState(() => ({ name: profile.goalName, amount: profile.goalAmount, years: profile.goalYears || 10, monthly: profile.monthlyInvest }));
+  const [name, setName] = useState(start.name);
+  const [amount, setAmount] = useState(start.amount);
+  const [years, setYears] = useState(start.years);
+  const [monthly, setMonthly] = useState(start.monthly);
+  const allowLeave = useDiscardGuard(isDirty(start, { name, amount, years, monthly }));
   const money = (v: number) => formatMoney(v, profile.currency, lang);
 
   const draft = useMemo(() => ({ ...profile, goalName: name, goalAmount: amount, goalYears: years, monthlyInvest: monthly }), [profile, name, amount, years, monthly]);
@@ -27,11 +32,13 @@ export default function GoalScreen() {
   const save = () => {
     updateProfile({ goalName: name.trim(), goalAmount: amount, goalYears: years, monthlyInvest: monthly });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    allowLeave();
     router.back();
   };
 
   const remove = () => {
     updateProfile({ goalName: '', goalAmount: 0 });
+    allowLeave();
     router.back();
   };
 

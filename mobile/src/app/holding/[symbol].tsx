@@ -15,6 +15,8 @@ import { fill, newId, useApp } from '@/state/app-store';
 import { guessCurrency } from '@/state/portfolio';
 import { alertDir } from '@/ui/bidi';
 import { Button, Card, IconButton, Row, Screen, SectionHeader, Txt } from '@/ui/components';
+import { useDiscardGuard } from '@/ui/discard-guard';
+import { isDirty } from '@/ui/dirty';
 import { cleanDate, cleanNum, Field, PriceCheck, today, useQuote, validDate } from '@/ui/holding-form';
 
 type LotDraft = { id: string; shares: string; price: string; date: string; fee: string };
@@ -37,15 +39,18 @@ export default function HoldingEditor() {
   const myDivs = dividends.filter((x) => x.symbol === symbol);
   const hasAny = myLots.length + mySales.length + myDivs.length > 0;
 
-  const [lots, setLots] = useState<LotDraft[]>(() =>
-    myLots.length
-      ? myLots.map((h) => ({ id: h.id, shares: String(h.shares), price: String(h.buyPrice), date: h.date ?? '', fee: str(h.fee) }))
+  // The records the editor opened with, to tell whether anything changed (P-253).
+  const [start] = useState(() => ({
+    lots: myLots.length
+      ? myLots.map((h): LotDraft => ({ id: h.id, shares: String(h.shares), price: String(h.buyPrice), date: h.date ?? '', fee: str(h.fee) }))
       : [{ id: newId(), shares: '', price: '', date: today(), fee: '' }],
-  );
-  const [sells, setSells] = useState<SaleDraft[]>(() =>
-    mySales.map((x) => ({ id: x.id, shares: String(x.shares), price: String(x.price), date: x.date ?? '', fee: str(x.fee) })),
-  );
-  const [divs, setDivs] = useState<DivDraft[]>(() => myDivs.map((x) => ({ id: x.id, amount: String(x.amount), tax: str(x.tax), date: x.date ?? '' })));
+    sells: mySales.map((x): SaleDraft => ({ id: x.id, shares: String(x.shares), price: String(x.price), date: x.date ?? '', fee: str(x.fee) })),
+    divs: myDivs.map((x): DivDraft => ({ id: x.id, amount: String(x.amount), tax: str(x.tax), date: x.date ?? '' })),
+  }));
+  const [lots, setLots] = useState<LotDraft[]>(start.lots);
+  const [sells, setSells] = useState<SaleDraft[]>(start.sells);
+  const [divs, setDivs] = useState<DivDraft[]>(start.divs);
+  const allowLeave = useDiscardGuard(isDirty(start, { lots, sells, divs }));
 
   const patch = <T extends { id: string }>(set: (f: (x: T[]) => T[]) => void, id: string, p: Partial<T>) =>
     set((xs) => xs.map((x) => (x.id === id ? { ...x, ...p } : x)));
@@ -77,11 +82,13 @@ export default function HoldingEditor() {
       dividends: divs.map((d) => ({ id: d.id, amount: Number(d.amount), ...(optNum(d.tax) ? { tax: optNum(d.tax) } : {}), ...(d.date ? { date: d.date } : {}) })),
     });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    allowLeave();
     router.back();
   };
 
   const removeAll = () => {
     removeSymbolRecords(symbol);
+    allowLeave();
     router.back();
   };
 
