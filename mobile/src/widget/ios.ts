@@ -103,6 +103,9 @@ export const hasIosWidget = Constants.expoConfig?.extra?.iosWidget !== false;
 
 export async function syncIosWidget(): Promise<void> {
   if (!hasIosWidget) return;
+  // Account switch while this sync runs (from the read below to the write): do not write the old
+  // account's data. Taken before the read, so data read just before a swap is caught too.
+  const gen = generation();
   let saved: Saved = {};
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);
@@ -112,8 +115,6 @@ export async function syncIosWidget(): Promise<void> {
   }
   const lang: Lang = saved.lang === 'he' || saved.lang === 'en' ? saved.lang : deviceLang();
   const now = Date.now();
-  // Account switch while this sync waits for the network: do not write the old account's data.
-  const gen = generation();
 
   // Snapshot first: it fetches quotes and refreshes the shared quote cache.
   const snap = await widgetData();

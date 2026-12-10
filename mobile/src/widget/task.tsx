@@ -21,7 +21,10 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
     case 'WIDGET_ADDED':
     case 'WIDGET_UPDATE':
     case 'WIDGET_RESIZED': {
-      const data = await widgetData();
+      const gen = generation();
+      let data = await widgetData();
+      // Account switch while the data loaded: rebuild once from the swapped state.
+      if (gen !== generation()) data = await widgetData();
       props.renderWidget(<KeseflyWidget data={data} size={props.widgetInfo} />);
       break;
     }

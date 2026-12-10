@@ -51,6 +51,18 @@ vi.mock('@bacons/apple-targets', () => ({
   },
 }));
 vi.mock('@/state/app-store', () => ({ STORAGE_KEY: 'investapp/state/v1' }));
+/** Quote fetch held open until the test calls `quotes.release()` (a slow network). */
+const quotes = { release: () => {}, gate: Promise.resolve() };
+const AAPL = { symbol: 'AAPL', name: 'Apple', currency: 'USD', price: 200, change: 2, changePct: 1, prevClose: 198 };
+vi.mock('@/engine/stocks', async (orig) => ({
+  ...(await orig<typeof import('@/engine/stocks')>()),
+  getQuotes: async () => {
+    await quotes.gate;
+    return { AAPL };
+  },
+  getUsdIls: async () => 3.7,
+  getHistory: async () => [],
+}));
 vi.mock('@/widget/task', () => ({
   refreshWidget: async () => {
     native.refreshes++;
@@ -77,6 +89,7 @@ describe('widget wipe on account switch', () => {
     async.clear();
     group.clear();
     Object.assign(native, { os: 'ios', locale: 'en', reloads: 0, refreshes: 0 });
+    quotes.gate = new Promise<void>((r) => (quotes.release = r));
     vi.resetModules();
   });
 
@@ -127,5 +140,21 @@ describe('widget wipe on account switch', () => {
     expect(async.has(CACHE)).toBe(true);
     expect(JSON.parse(group.get(IOS)!).positions).toHaveLength(1);
     expect(native.reloads + native.refreshes).toBe(0);
+  });
+
+  it('sign-out during a slow quote fetch: the running sync writes no old symbols back', async () => {
+    const v = await signedInA('he');
+    const { syncIosWidget } = await import('@/widget/ios');
+    const sync = syncIosWidget(); // reads A's holdings, then waits on the quote fetch
+    await new Promise((r) => setTimeout(r, 10));
+    await v.parkAccount();
+    await vi.waitFor(() => expect(native.reloads).toBe(1));
+    quotes.release(); // A's quotes arrive after the sign-out
+    await sync;
+
+    expect(native.reloads).toBe(1); // the late sync did not write or reload
+    expect(group.get(IOS)).not.toContain('AAPL');
+    expect(JSON.parse(group.get(IOS)!).positions).toEqual([]);
+    expect(async.get(CACHE) ?? '').not.toContain('AAPL');
   });
 });
