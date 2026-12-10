@@ -376,7 +376,6 @@ export function ClaudeChat({ onOffline }: { onOffline: () => void }) {
               placeholder={s.ai.placeholder}
               placeholderTextColor={colors.textSecondary}
               multiline
-              numberOfLines={1}
               style={[type.body, { flex: 1, maxHeight: 140, paddingVertical: 10, color: colors.text, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }]}
             />
             {busy ? (
