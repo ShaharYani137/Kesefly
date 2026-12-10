@@ -27,6 +27,13 @@ const en = {
     years: '{n} years',
     year: 'Year {n}',
   },
+  /** Leaving an editor with unsaved changes (ui/discard-guard.ts). */
+  discard: {
+    title: 'Discard changes?',
+    body: 'Your unsaved changes will be lost.',
+    discard: 'Discard changes',
+    keep: 'Keep editing',
+  },
   disclaimer:
     'Education and planning only, not investment advice. Forecasts use simplified assumptions and are not guaranteed. You make and carry out every decision in your own bank or broker.',
   onboarding: {
@@ -388,6 +395,12 @@ const he: BaseStrings = {
     perMonth: '/חודש',
     years: '{n} שנים',
     year: 'שנה {n}',
+  },
+  discard: {
+    title: 'לבטל את השינויים?',
+    body: 'השינויים שלא נשמרו יאבדו.',
+    discard: 'ביטול השינויים',
+    keep: 'המשך עריכה',
   },
   disclaimer:
     'לימוד ותכנון בלבד, לא ייעוץ השקעות. התחזיות מבוססות על הנחות פשוטות ואינן מובטחות. כל החלטה מתקבלת ומבוצעת על ידך, בבנק או אצל הברוקר שלך.',

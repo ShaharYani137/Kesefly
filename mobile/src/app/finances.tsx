@@ -2,7 +2,8 @@
  * Savings and investments editor: the money numbers first typed in onboarding (cash savings,
  * current investments, high-interest debt, monthly income, expenses and planned investing),
  * on one page. Opened from the Home "Savings + investments" card and the Plan tab.
- * Changes apply on Save; Cancel (or Back) leaves the profile as it was.
+ * Changes apply on Save; Cancel (or Back) leaves the profile as it was, after a "Discard
+ * changes?" question when something was edited (ui/discard-guard.ts).
  */
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
@@ -11,17 +12,22 @@ import { useState } from 'react';
 import { formatMoney } from '@/engine/format';
 import { fill, useApp } from '@/state/app-store';
 import { Button, Card, NumberField, Screen, SectionHeader, Txt } from '@/ui/components';
+import { useDiscardGuard } from '@/ui/discard-guard';
+import { isDirty } from '@/ui/dirty';
 
 export default function FinancesScreen() {
   const { s, lang, profile, updateProfile } = useApp();
-  const [d, setD] = useState({
+  // The values the editor opened with, to tell whether anything changed (P-253).
+  const [start] = useState(() => ({
     cashSavings: profile.cashSavings,
     investments: profile.investments,
     highInterestDebt: profile.highInterestDebt,
     monthlyIncome: profile.monthlyIncome,
     monthlyExpenses: profile.monthlyExpenses,
     monthlyInvest: profile.monthlyInvest,
-  });
+  }));
+  const [d, setD] = useState(start);
+  const allowLeave = useDiscardGuard(isDirty(start, d));
   const set = (p: Partial<typeof d>) => setD((x) => ({ ...x, ...p }));
   const sym = profile.currency === 'ILS' ? '₪' : '$';
   const money = (v: number) => formatMoney(v, profile.currency, lang);
@@ -30,6 +36,7 @@ export default function FinancesScreen() {
   const save = () => {
     updateProfile(d);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    allowLeave();
     router.back();
   };
 
