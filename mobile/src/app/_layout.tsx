@@ -25,6 +25,8 @@ import { DialogHost } from '@/ui/dialog';
 import { OfflineBanner } from '@/ui/offline-banner';
 import { syncIosWidget } from '@/widget/ios';
 import { refreshWidget } from '@/widget/task';
+// Clears both widgets on sign-out and account switch.
+import '@/widget/wipe';
 
 SplashScreen.preventAutoHideAsync();
 

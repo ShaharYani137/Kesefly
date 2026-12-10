@@ -9,6 +9,8 @@
  */
 import { requestWidgetUpdate, type WidgetTaskHandlerProps } from 'react-native-android-widget';
 
+import { generation } from '@/state/account-vault';
+
 import { widgetData } from './data';
 import { KeseflyWidget } from './KeseflyWidget';
 
@@ -30,7 +32,10 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
 
 /** Re-renders every placed Kesefly widget with live data. No-op when none is on the home screen. */
 export async function refreshWidget() {
+  const gen = generation();
   const data = await widgetData();
+  // Account switch while the data loaded: skip, the refresh after the switch draws the right data.
+  if (gen !== generation()) return;
   await requestWidgetUpdate({
     widgetName: WIDGET_NAME,
     renderWidget: (info) => <KeseflyWidget data={data} size={info} />,
