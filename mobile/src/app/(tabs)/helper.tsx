@@ -281,7 +281,6 @@ function OfflineHelper({ onClaude }: { onClaude?: () => void }) {
               returnKeyType="send"
               submitBehavior="submit"
               multiline
-              numberOfLines={1}
               style={[
                 type.body,
                 {
